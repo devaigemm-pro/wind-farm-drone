@@ -1,7 +1,6 @@
 package com.coreinsight.drone.di
 
 import android.content.Context
-import com.coreinsight.drone.data.local.TokenStorage
 import com.coreinsight.drone.dji.*
 import com.coreinsight.drone.flightplan.FlightPlanGenerator
 import com.coreinsight.drone.flightplan.KmzGenerator
@@ -17,11 +16,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object AppModule {
 
-    @Provides
-    @Singleton
-    fun provideTokenStorage(@ApplicationContext context: Context): TokenStorage {
-        return TokenStorage(context)
-    }
+    // TokenStorage is provided by its own @Inject @Singleton constructor; no @Provides needed.
 
     @Provides
     @Singleton

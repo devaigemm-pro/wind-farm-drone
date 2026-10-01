@@ -32,7 +32,7 @@ class CampaignListViewModel @Inject constructor(
 
     init {
         // Only admins can create campaigns
-        val isAdmin = tokenStorage.userRole == "admin"
+        val isAdmin = UserRole.fromValue(tokenStorage.userRole ?: "") == UserRole.ADMIN
         _uiState.update { it.copy(canCreateCampaign = isAdmin) }
         loadCampaigns()
     }
