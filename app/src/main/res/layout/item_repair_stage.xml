@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="2dp"
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="8dp">
+
+    <View
+        android:id="@+id/viewStageStatus"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_marginEnd="10dp"
+        android:background="@drawable/circle_indicator" />
+
+    <TextView
+        android:id="@+id/tvStageIndex"
+        android:layout_width="22dp"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/display_font"
+        android:textColor="@color/on_surface_variant"
+        android:textSize="13sp"
+        tools:text="3" />
+
+    <TextView
+        android:id="@+id/tvStageLabel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="@font/body_font"
+        android:maxLines="2"
+        android:textColor="@color/on_surface"
+        android:textSize="13sp"
+        tools:text="Saneado" />
+
+    <TextView
+        android:id="@+id/tvStagePhotos"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/badge_count"
+        android:fontFamily="@font/body_font"
+        android:minWidth="20dp"
+        android:gravity="center"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="1dp"
+        android:textColor="@color/on_primary"
+        android:textFontWeight="600"
+        android:textSize="11sp"
+        tools:text="4" />
+
+    <ImageView
+        android:id="@+id/ivStageLock"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_marginStart="6dp"
+        android:src="@android:drawable/ic_lock_lock"
+        android:contentDescription="Etapa bloqueada"
+        android:visibility="gone"
+        app:tint="#99FFFFFF"
+        xmlns:app="http://schemas.android.com/apk/res-auto" />
+</LinearLayout>

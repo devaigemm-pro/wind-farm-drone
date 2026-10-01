@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ══════════════════════════════════════════════════════════════
+         CORE Insight — sober industrial palette
+         Brand green used with restraint over cool neutral surfaces.
+         ══════════════════════════════════════════════════════════════ -->
+
+    <!-- Primary — refined brand green -->
+    <color name="primary">#3F7D58</color>
+    <color name="primary_container">#DCEDE2</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="on_primary_container">#0E2A1B</color>
+
+    <!-- Secondary — muted slate for supporting accents -->
+    <color name="secondary">#3F7D58</color>
+    <color name="secondary_container">#3F7D58</color>
+    <color name="on_secondary_container">#FFFFFF</color>
+
+    <!-- Surfaces — cool near-white layered neutrals -->
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_dim">#F1F4F2</color>
+    <color name="surface_variant">#F4F6F5</color>
+    <color name="surface_container">#EAEEEC</color>
+    <color name="on_surface">#151A17</color>
+    <color name="on_surface_variant">#5A6560</color>
+    <color name="outline">#D5DBD7</color>
+
+    <!-- Background -->
+    <color name="background_dark">#F7F9F8</color>
+
+    <!-- Error -->
+    <color name="error">#BA3A2E</color>
+
+    <!-- Status colors — desaturated, professional -->
+    <color name="status_green">#3F7D58</color>
+    <color name="status_yellow">#C98A16</color>
+    <color name="status_red">#BA3A2E</color>
+    <color name="status_blue">#3B6E8F</color>
+</resources>

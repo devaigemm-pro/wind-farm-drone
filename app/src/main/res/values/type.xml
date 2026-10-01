@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ══════════════════════════════════════════════════════════════
+         Type scale — Space Grotesk (display) + Inter (body/labels)
+         ══════════════════════════════════════════════════════════════ -->
+
+    <!-- Display / headlines: geometric, technical character -->
+    <style name="TextAppearance.App.Headline" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">@font/display_font</item>
+        <item name="android:fontFamily">@font/display_font</item>
+        <item name="android:textFontWeight">700</item>
+        <item name="android:letterSpacing">-0.01</item>
+        <item name="android:textColor">@color/on_surface</item>
+    </style>
+
+    <style name="TextAppearance.App.Title" parent="TextAppearance.Material3.TitleMedium">
+        <item name="fontFamily">@font/display_font</item>
+        <item name="android:fontFamily">@font/display_font</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:textColor">@color/on_surface</item>
+    </style>
+
+    <!-- Body: Inter, high legibility -->
+    <style name="TextAppearance.App.Body" parent="TextAppearance.Material3.BodyMedium">
+        <item name="fontFamily">@font/body_font</item>
+        <item name="android:fontFamily">@font/body_font</item>
+        <item name="android:textColor">@color/on_surface_variant</item>
+    </style>
+
+    <!-- Labels / buttons: Inter medium, slight tracking -->
+    <style name="TextAppearance.App.Label" parent="TextAppearance.Material3.LabelLarge">
+        <item name="fontFamily">@font/body_font</item>
+        <item name="android:fontFamily">@font/body_font</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         Shape — generous but disciplined corners
+         ══════════════════════════════════════════════════════════════ -->
+    <style name="ShapeAppearance.App.Card" parent="ShapeAppearance.Material3.Corner.Medium">
+        <item name="cornerSize">18dp</item>
+    </style>
+
+    <style name="ShapeAppearance.App.Button" parent="ShapeAppearance.Material3.Corner.Full">
+        <item name="cornerSize">14dp</item>
+    </style>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         Components
+         ══════════════════════════════════════════════════════════════ -->
+
+    <!-- Filled primary button: brand green, Inter label, pill-ish -->
+    <style name="Widget.App.Button" parent="Widget.Material3.Button">
+        <item name="android:textAppearance">@style/TextAppearance.App.Label</item>
+        <item name="backgroundTint">@color/primary</item>
+        <item name="android:textColor">@color/on_primary</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- Tonal button: soft green container -->
+    <style name="Widget.App.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:textAppearance">@style/TextAppearance.App.Label</item>
+        <item name="backgroundTint">@color/primary_container</item>
+        <item name="android:textColor">@color/on_primary_container</item>
+        <item name="cornerRadius">14dp</item>
+    </style>
+
+    <!-- Outlined button -->
+    <style name="Widget.App.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textAppearance">@style/TextAppearance.App.Label</item>
+        <item name="android:textColor">@color/primary</item>
+        <item name="strokeColor">@color/outline</item>
+        <item name="cornerRadius">14dp</item>
+    </style>
+
+    <!-- Card: subtle elevation, hairline outline, rounded -->
+    <style name="Widget.App.Card" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardBackgroundColor">@color/surface</item>
+        <item name="cardCornerRadius">18dp</item>
+        <item name="cardElevation">1dp</item>
+        <item name="strokeColor">@color/outline</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <!-- Text input -->
+    <style name="Widget.App.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxStrokeColor">@color/primary</item>
+        <item name="hintTextColor">@color/on_surface_variant</item>
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+    </style>
+</resources>

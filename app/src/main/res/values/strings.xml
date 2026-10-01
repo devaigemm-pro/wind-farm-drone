@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CORE Insight Drone</string>
+
+    <!-- Login -->
+    <string name="login_title">CORE Insight</string>
+    <string name="login_subtitle">Módulo de Captura en Campo</string>
+    <string name="login_email_hint">Email</string>
+    <string name="login_password_hint">Contraseña</string>
+    <string name="login_button">Iniciar Sesión</string>
+    <string name="login_error_invalid">Email o contraseña incorrectos</string>
+    <string name="login_error_role">Solo inspectores y administradores pueden acceder</string>
+
+    <!-- Campaigns -->
+    <string name="campaigns_title">Campañas</string>
+    <string name="campaigns_empty">No hay campañas activas</string>
+    <string name="campaigns_create">Nueva Campaña</string>
+    <string name="logout">Cerrar Sesión</string>
+    <string name="section_inspection">Inspección</string>
+    <string name="section_repair">Reparación</string>
+    <string name="campaign_status_awaiting">Esperando fotos</string>
+    <string name="campaign_status_uploaded">Fotos subidas</string>
+
+    <!-- Mission -->
+    <string name="mission_title">Misión de Vuelo</string>
+    <string name="mission_start">Iniciar Inspección</string>
+    <string name="mission_pause">Pausar</string>
+    <string name="mission_resume">Reanudar</string>
+    <string name="mission_cancel">Cancelar</string>
+    <string name="mission_rth">Volver a Tierra</string>
+    <string name="mission_finalize">Finalizar Inspección</string>
+
+    <!-- Flight Plan -->
+    <string name="flight_plan_title">Plan de Vuelo</string>
+    <string name="flight_plan_generate">Generar Plan</string>
+    <string name="flight_plan_waypoints">%d waypoints generados</string>
+    <string name="flight_plan_distance">Distancia a pala: %s m</string>
+    <string name="flight_plan_overlap">Overlap: %s%%</string>
+
+    <!-- Photos -->
+    <string name="photos_captured">%d / %d fotos</string>
+    <string name="photo_quality_ok">OK</string>
+    <string name="photo_quality_blur">Borrosa</string>
+    <string name="photo_quality_exposure">Exposición</string>
+
+    <!-- Sync -->
+    <string name="sync_title">Sincronización</string>
+    <string name="sync_pending">%d fotos pendientes</string>
+    <string name="sync_uploading">Subiendo… %d/%d</string>
+    <string name="sync_complete">Sincronización completa</string>
+    <string name="sync_error">Error de sincronización</string>
+
+    <!-- Connection -->
+    <string name="connection_online">Conectado</string>
+    <string name="connection_offline">Sin conexión</string>
+    <string name="connection_syncing">Sincronizando…</string>
+
+    <!-- Pre-flight checklist -->
+    <string name="preflight_title">Checklist Pre-Vuelo</string>
+    <string name="preflight_turbine_stopped">Turbina detenida y bloqueada</string>
+    <string name="preflight_vertical_blade">Pala vertical identificada</string>
+    <string name="preflight_wind">Viento &lt; 12 m/s</string>
+    <string name="preflight_battery">Batería > 80%</string>
+    <string name="preflight_rtk">RTK fix adquirido</string>
+    <string name="preflight_storage">Almacenamiento suficiente</string>
+
+    <!-- Faces -->
+    <string name="face_leading_edge">Leading Edge</string>
+    <string name="face_trailing_edge">Trailing Edge</string>
+    <string name="face_suction_side">Suction Side</string>
+    <string name="face_pressure_side">Pressure Side</string>
+
+    <!-- General -->
+    <string name="error_generic">Ha ocurrido un error</string>
+    <string name="retry">Reintentar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="confirm">Confirmar</string>
+    <string name="loading">Cargando…</string>
+</resources>

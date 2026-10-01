@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background_dark">
+
+    <!-- CAMERA: full-screen background, stretches down past the (transparent)
+         button bar to the very bottom. Kept match_parent + compatible mode
+         (the combo that activates the camera correctly). -->
+    <androidx.camera.view.PreviewView
+        android:id="@+id/cameraPreview"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="12dp"
+        android:background="@android:color/black"
+        android:visibility="gone"
+        app:implementationMode="compatible"
+        app:scaleType="fillCenter"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- Overlay layer: stages panel + placeholders. Ends above the button bar so
+         the stages panel KEEPS its current size and position (unchanged). -->
+    <FrameLayout
+        android:id="@+id/contentRow"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="12dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/bottomBar">
+
+        <!-- Review mode (repaired defect): stages on the LEFT, photos on the RIGHT. -->
+        <LinearLayout
+            android:id="@+id/layoutReviewMode"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/background_dark"
+            android:orientation="horizontal"
+            android:padding="12dp"
+            android:visibility="gone">
+
+            <!-- Left: stages list (solid surface so stages are always visible) -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="4"
+                android:background="@color/surface"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/body_font"
+                    android:text="ETAPAS"
+                    android:textColor="@color/on_surface_variant"
+                    android:textFontWeight="600"
+                    android:letterSpacing="0.08"
+                    android:textSize="11sp" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvStagesReview"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+
+            <!-- Right: photos of the selected stage -->
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="6">
+
+                <TextView
+                    android:id="@+id/tvNoPhotos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/body_font"
+                    android:text="Esta etapa no tiene fotos"
+                    android:textColor="@color/on_surface_variant"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvStagePhotos"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:paddingHorizontal="4dp" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/captureProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:visibility="gone" />
+
+        <!-- Button to re-open the stages panel. Visible only when the panel is hidden. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnShowPanel"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="12dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:contentDescription="Mostrar etapas"
+            android:visibility="gone"
+            app:backgroundTint="#66000000"
+            app:cornerRadius="24dp"
+            app:icon="@android:drawable/ic_menu_agenda"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconTint="@android:color/white" />
+
+        <!-- Translucent stages/note panel floating on the right, over the camera -->
+        <LinearLayout
+            android:id="@+id/sidePanel"
+            android:layout_width="280dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="end"
+            android:background="#B3000000"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <!-- Header row: title (left) + X (top-right) -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="44dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvStageTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/display_font"
+                        android:textColor="@android:color/white"
+                        android:textFontWeight="700"
+                        android:letterSpacing="-0.01"
+                        android:textSize="18sp"
+                        tools:text="3. Saneado" />
+
+                    <TextView
+                        android:id="@+id/tvStageProgress"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:fontFamily="@font/body_font"
+                        android:textColor="#CCFFFFFF"
+                        android:letterSpacing="0.02"
+                        android:textSize="12sp"
+                        tools:text="Etapa 3 de 11 · 4 fotos" />
+
+                    <TextView
+                        android:id="@+id/tvSyncStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/body_font"
+                        android:textColor="@color/status_yellow"
+                        android:textSize="11sp"
+                        android:visibility="gone"
+                        tools:text="2 fotos pendientes de sincronizar"
+                        tools:visibility="visible" />
+                </LinearLayout>
+
+                <!-- Toggle (X) top-right of the stages panel -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTogglePanel"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="top|end"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:contentDescription="Mostrar u ocultar etapas"
+                    app:backgroundTint="#66000000"
+                    app:cornerRadius="20dp"
+                    app:icon="@drawable/ic_close_white"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconTint="@android:color/white" />
+            </FrameLayout>
+
+            <!-- Scrollable content: stages list + Z1/Z2 + thumbnail strip.
+                 NestedScrollView (not ScrollView) so a wrap_content RecyclerView child
+                 measures all its rows correctly and cooperates with nested scrolling. -->
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/panelScroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/body_font"
+                android:text="ETAPAS"
+                android:textColor="#99FFFFFF"
+                android:textFontWeight="600"
+                android:letterSpacing="0.08"
+                android:textSize="11sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvStages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"
+                android:layout_marginTop="8dp" />
+
+            <!-- Damage-span inputs (Z1 / Z2) — shown only on stage 2 "Análisis de daño" -->
+            <LinearLayout
+                android:id="@+id/damageAnalysisPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/body_font"
+                    android:text="UBICACIÓN DEL DAÑO"
+                    android:textColor="#99FFFFFF"
+                    android:textFontWeight="600"
+                    android:letterSpacing="0.08"
+                    android:textSize="11sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/body_font"
+                            android:text="Z1"
+                            android:textColor="@android:color/white"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/etZ1"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:background="@drawable/note_input_bg"
+                            android:fontFamily="@font/body_font"
+                            android:hint="0"
+                            android:textColorHint="#66FFFFFF"
+                            android:inputType="numberDecimal"
+                            android:padding="8dp"
+                            android:textColor="@android:color/white"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/body_font"
+                            android:text="Z2"
+                            android:textColor="@android:color/white"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/etZ2"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:background="@drawable/note_input_bg"
+                            android:fontFamily="@font/body_font"
+                            android:hint="0"
+                            android:textColorHint="#66FFFFFF"
+                            android:inputType="numberDecimal"
+                            android:padding="8dp"
+                            android:textColor="@android:color/white"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvDamageLocation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="@font/body_font"
+                    android:textColor="@color/status_yellow"
+                    android:textSize="13sp"
+                    tools:text="Ubicación del daño: 12.5" />
+            </LinearLayout>
+
+            <!-- Thumbnail strip of photos captured for the current stage (edit mode) -->
+            <TextView
+                android:id="@+id/tvCaptureThumbsLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/body_font"
+                android:text="FOTOS DE ESTA ETAPA"
+                android:textColor="#99FFFFFF"
+                android:textFontWeight="600"
+                android:letterSpacing="0.08"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvCaptureThumbs"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:layout_marginTop="6dp"
+                android:visibility="gone" />
+
+            </LinearLayout>
+            </androidx.core.widget.NestedScrollView>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Bottom bar: navigation + capture + finalize. Transparent so the camera
+         (which stretches to the very bottom) shows through behind the buttons. -->
+    <LinearLayout
+        android:id="@+id/bottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@android:color/transparent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPrev"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:backgroundTint="@color/primary"
+            android:text="Anterior"
+            android:textColor="@color/on_primary"
+            app:cornerRadius="8dp"
+            app:icon="@android:drawable/ic_media_previous"
+            app:iconTint="@color/on_primary" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnGallery"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:backgroundTint="@color/primary"
+            android:contentDescription="Adjuntar desde galería"
+            app:cornerRadius="8dp"
+            app:icon="@android:drawable/ic_menu_gallery"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconTint="@color/on_primary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCapture"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:backgroundTint="@color/primary"
+            android:text="Capturar"
+            android:textColor="@color/on_primary"
+            app:cornerRadius="8dp"
+            app:icon="@android:drawable/ic_menu_camera"
+            app:iconTint="@color/on_primary" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnFinalizeRepair"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:backgroundTint="@color/status_green"
+            android:text="Finalizar Reparación"
+            android:visibility="gone"
+            app:cornerRadius="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnNext"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:backgroundTint="@color/primary"
+            android:text="Siguiente"
+            android:textColor="@color/on_primary"
+            app:cornerRadius="8dp"
+            app:icon="@android:drawable/ic_media_next"
+            app:iconGravity="end"
+            app:iconTint="@color/on_primary" />
+    </LinearLayout>
+
+    <!-- Full-screen photo viewer (overlay). Shown when a stage photo is tapped. -->
+    <FrameLayout
+        android:id="@+id/photoViewerOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#EE000000"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <ImageView
+            android:id="@+id/ivPhotoFull"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_margin="16dp"
+            android:adjustViewBounds="true"
+            android:contentDescription="Foto ampliada"
+            android:scaleType="fitCenter" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClosePhoto"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="16dp"
+            android:backgroundTint="@color/primary"
+            android:text="Cerrar"
+            android:textColor="@color/on_primary"
+            app:cornerRadius="8dp"
+            app:icon="@android:drawable/ic_menu_close_clear_cancel"
+            app:iconTint="@color/on_primary" />
+    </FrameLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

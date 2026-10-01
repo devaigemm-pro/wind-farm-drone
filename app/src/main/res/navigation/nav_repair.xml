@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_repair"
+    app:startDestination="@id/repairListFragment">
+
+    <fragment
+        android:id="@+id/repairListFragment"
+        android:name="com.coreinsight.drone.ui.repair.RepairListFragment"
+        android:label="Campañas de Reparación"
+        tools:layout="@layout/fragment_repair_list">
+
+        <action
+            android:id="@+id/action_repairList_to_campaign"
+            app:destination="@id/repairCampaignFragment">
+            <argument android:name="quoteId" app:argType="string" />
+            <argument android:name="turbineName" app:argType="string" />
+        </action>
+    </fragment>
+
+    <fragment
+        android:id="@+id/repairCampaignFragment"
+        android:name="com.coreinsight.drone.ui.repair.RepairCampaignFragment"
+        android:label="Defectos"
+        tools:layout="@layout/fragment_repair_campaign">
+
+        <argument android:name="quoteId" app:argType="string" />
+        <argument android:name="turbineName" app:argType="string" />
+
+        <action
+            android:id="@+id/action_campaign_to_repairDetail"
+            app:destination="@id/repairDetailFragment">
+            <argument android:name="repairId" app:argType="string" />
+            <argument android:name="workOrderId" app:argType="string" />
+            <argument android:name="defectName" app:argType="string" android:defaultValue="" />
+            <argument android:name="defectSide" app:argType="string" app:nullable="true" android:defaultValue="@null" />
+        </action>
+    </fragment>
+
+    <fragment
+        android:id="@+id/repairDetailFragment"
+        android:name="com.coreinsight.drone.ui.repair.RepairDetailFragment"
+        android:label="Reparación"
+        tools:layout="@layout/fragment_repair_detail">
+        <argument android:name="repairId" app:argType="string" />
+        <argument android:name="workOrderId" app:argType="string" />
+        <argument android:name="defectName" app:argType="string" android:defaultValue="" />
+        <argument android:name="defectSide" app:argType="string" app:nullable="true" android:defaultValue="@null" />
+    </fragment>
+
+</navigation>

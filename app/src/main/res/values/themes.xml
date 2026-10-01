@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CoreInsightDrone" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorPrimaryContainer">@color/primary_container</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorOnPrimaryContainer">@color/on_primary_container</item>
+        <item name="colorSecondary">@color/secondary</item>
+        <item name="colorSecondaryContainer">@color/secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/on_secondary_container</item>
+        <item name="colorOnSecondary">@color/on_primary</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorSurfaceVariant">@color/surface_variant</item>
+        <item name="colorSurfaceContainer">@color/surface_container</item>
+        <item name="colorOnSurface">@color/on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
+        <item name="colorOutline">@color/outline</item>
+        <item name="android:colorBackground">@color/background_dark</item>
+        <item name="colorError">@color/error</item>
+        <item name="android:statusBarColor">@color/background_dark</item>
+        <item name="android:navigationBarColor">@color/background_dark</item>
+        <item name="android:windowLightStatusBar">true</item>
+
+        <!-- Default fonts across the app -->
+        <item name="fontFamily">@font/body_font</item>
+        <item name="android:fontFamily">@font/body_font</item>
+
+        <!-- Default component styles -->
+        <item name="materialButtonStyle">@style/Widget.App.Button</item>
+        <item name="materialCardViewStyle">@style/Widget.App.Card</item>
+        <item name="textInputStyle">@style/Widget.App.TextInputLayout</item>
+
+        <!-- Dialogs and snackbars styled with the brand green -->
+        <item name="materialAlertDialogTheme">@style/App.AlertDialog</item>
+        <item name="snackbarStyle">@style/App.Snackbar</item>
+        <item name="snackbarTextViewStyle">@style/App.Snackbar.TextView</item>
+        <item name="snackbarButtonStyle">@style/App.Snackbar.Button</item>
+    </style>
+
+    <!-- ── Alert dialogs: white surface, black text, green buttons ── -->
+    <style name="App.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/on_surface</item>
+        <item name="colorPrimary">@color/primary</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/App.AlertDialog.Title</item>
+        <item name="buttonBarPositiveButtonStyle">@style/App.AlertDialog.PositiveButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/App.AlertDialog.NegativeButton</item>
+    </style>
+
+    <style name="App.AlertDialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textColor">@color/on_surface</item>
+    </style>
+
+    <!-- Logout dialog: green surface with white title/body -->
+    <style name="App.AlertDialog.Green" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/primary</item>
+        <item name="colorOnSurface">@color/on_primary</item>
+        <item name="colorPrimary">@color/on_primary</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/App.AlertDialog.Green.Title</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/App.AlertDialog.Green.Body</item>
+        <item name="buttonBarPositiveButtonStyle">@style/App.AlertDialog.Green.PositiveButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/App.AlertDialog.Green.NegativeButton</item>
+    </style>
+
+    <style name="App.AlertDialog.Green.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textColor">@color/on_primary</item>
+    </style>
+
+    <style name="App.AlertDialog.Green.Body" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textColor">@color/on_primary</item>
+    </style>
+
+    <!-- Confirm: white button, green text -->
+    <style name="App.AlertDialog.Green.PositiveButton" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/on_primary</item>
+        <item name="android:textColor">@color/primary</item>
+    </style>
+
+    <!-- Cancel: white text -->
+    <style name="App.AlertDialog.Green.NegativeButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/on_primary</item>
+    </style>
+
+    <!-- Positive: solid green with white text -->
+    <style name="App.AlertDialog.PositiveButton" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/primary</item>
+        <item name="android:textColor">@color/on_primary</item>
+    </style>
+
+    <!-- Negative: green text -->
+    <style name="App.AlertDialog.NegativeButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/primary</item>
+    </style>
+
+    <!-- ── Snackbars: green background, white text ── -->
+    <style name="App.Snackbar" parent="Widget.Material3.Snackbar">
+        <item name="backgroundTint">@color/primary</item>
+    </style>
+
+    <style name="App.Snackbar.TextView" parent="Widget.Material3.Snackbar.TextView">
+        <item name="android:textColor">@color/on_primary</item>
+    </style>
+
+    <style name="App.Snackbar.Button" parent="Widget.Material3.Button.TextButton.Snackbar">
+        <item name="android:textColor">@color/on_primary</item>
+    </style>
+</resources>

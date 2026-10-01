@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background_dark"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="32dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/display_font"
+        android:text="@string/preflight_title"
+        android:textColor="@color/on_surface"
+        android:textFontWeight="700"
+        android:letterSpacing="-0.01"
+        android:textSize="24sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:fontFamily="@font/body_font"
+        android:text="Confirma todos los elementos antes de iniciar"
+        android:textColor="@color/on_surface_variant"
+        android:textSize="14sp" />
+
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.App.Card"
+        android:layout_width="500dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        app:cardBackgroundColor="@color/surface">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:divider="?android:attr/listDivider"
+            android:orientation="vertical"
+            android:padding="12dp"
+            android:showDividers="middle">
+
+            <!-- Checklist items - large touch targets for gloves (NFR-004) -->
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cbTurbineStopped"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:fontFamily="@font/body_font"
+                android:minHeight="56dp"
+                android:text="@string/preflight_turbine_stopped"
+                android:textColor="@color/on_surface"
+                android:textSize="16sp" />
+
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cbVerticalBlade"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:fontFamily="@font/body_font"
+                android:minHeight="56dp"
+                android:text="@string/preflight_vertical_blade"
+                android:textColor="@color/on_surface"
+                android:textSize="16sp" />
+
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cbWind"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:fontFamily="@font/body_font"
+                android:minHeight="56dp"
+                android:text="@string/preflight_wind"
+                android:textColor="@color/on_surface"
+                android:textSize="16sp" />
+
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cbBattery"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:fontFamily="@font/body_font"
+                android:minHeight="56dp"
+                android:text="@string/preflight_battery"
+                android:textColor="@color/on_surface"
+                android:textSize="16sp" />
+
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cbRtk"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:fontFamily="@font/body_font"
+                android:minHeight="56dp"
+                android:text="@string/preflight_rtk"
+                android:textColor="@color/on_surface"
+                android:textSize="16sp" />
+
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cbStorage"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:fontFamily="@font/body_font"
+                android:minHeight="56dp"
+                android:text="@string/preflight_storage"
+                android:textColor="@color/on_surface"
+                android:textSize="16sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnConfirmPreflight"
+        android:layout_width="500dp"
+        android:layout_height="56dp"
+        android:layout_marginTop="24dp"
+        android:enabled="false"
+        android:text="@string/confirm"
+        android:textSize="15sp" />
+
+</LinearLayout>

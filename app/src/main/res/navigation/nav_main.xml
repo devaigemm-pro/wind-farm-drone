@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_main"
+    app:startDestination="@id/campaignListFragment">
+
+    <!-- Campaign List (home screen after login) -->
+    <fragment
+        android:id="@+id/campaignListFragment"
+        android:name="com.coreinsight.drone.ui.campaigns.CampaignListFragment"
+        android:label="@string/campaigns_title"
+        tools:layout="@layout/fragment_campaign_list">
+
+        <action
+            android:id="@+id/action_campaigns_to_turbineSelect"
+            app:destination="@id/turbineSelectFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right" />
+
+        <action
+            android:id="@+id/action_campaigns_to_mission"
+            app:destination="@id/missionDashboardFragment">
+            <argument
+                android:name="campaignId"
+                app:argType="string" />
+            <argument
+                android:name="windFarmId"
+                app:argType="string" />
+        </action>
+    </fragment>
+
+    <!-- Turbine Selection -->
+    <fragment
+        android:id="@+id/turbineSelectFragment"
+        android:name="com.coreinsight.drone.ui.campaigns.TurbineSelectFragment"
+        android:label="Seleccionar Turbina"
+        tools:layout="@layout/fragment_turbine_select">
+
+        <argument
+            android:name="campaignId"
+            app:argType="string" />
+        <argument
+            android:name="windFarmId"
+            app:argType="string" />
+
+        <action
+            android:id="@+id/action_turbineSelect_to_mission"
+            app:destination="@id/missionDashboardFragment" />
+    </fragment>
+
+    <!-- Mission Dashboard (main operational screen) -->
+    <fragment
+        android:id="@+id/missionDashboardFragment"
+        android:name="com.coreinsight.drone.ui.mission.MissionDashboardFragment"
+        android:label="@string/mission_title"
+        tools:layout="@layout/fragment_mission_dashboard">
+
+        <argument
+            android:name="campaignId"
+            app:argType="string" />
+        <argument
+            android:name="windFarmId"
+            app:argType="string" />
+
+        <action
+            android:id="@+id/action_mission_to_flightConfig"
+            app:destination="@id/flightConfigFragment" />
+
+        <action
+            android:id="@+id/action_mission_to_preflight"
+            app:destination="@id/preflightFragment" />
+
+        <action
+            android:id="@+id/action_mission_to_photoPreview"
+            app:destination="@id/photoPreviewFragment" />
+
+        <action
+            android:id="@+id/action_mission_to_sync"
+            app:destination="@id/syncStatusFragment" />
+    </fragment>
+
+    <!-- Flight Configuration -->
+    <fragment
+        android:id="@+id/flightConfigFragment"
+        android:name="com.coreinsight.drone.ui.flightconfig.FlightConfigFragment"
+        android:label="@string/flight_plan_title"
+        tools:layout="@layout/fragment_flight_config" />
+
+    <!-- Pre-Flight Checklist -->
+    <fragment
+        android:id="@+id/preflightFragment"
+        android:name="com.coreinsight.drone.ui.mission.PreflightFragment"
+        android:label="@string/preflight_title"
+        tools:layout="@layout/fragment_preflight" />
+
+    <!-- Photo Preview -->
+    <fragment
+        android:id="@+id/photoPreviewFragment"
+        android:name="com.coreinsight.drone.ui.photos.PhotoPreviewFragment"
+        android:label="Fotos Capturadas"
+        tools:layout="@layout/fragment_photo_preview" />
+
+    <!-- Sync Status -->
+    <fragment
+        android:id="@+id/syncStatusFragment"
+        android:name="com.coreinsight.drone.ui.sync.SyncStatusFragment"
+        android:label="@string/sync_title"
+        tools:layout="@layout/fragment_sync_status" />
+
+</navigation>

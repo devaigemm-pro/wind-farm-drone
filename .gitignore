@@ -1,0 +1,53 @@
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+build/
+
+# Gradle files
+.gradle/
+local.properties
+
+# IntelliJ / Android Studio
+.idea/
+*.iml
+*.iws
+*.ipr
+.DS_Store
+
+# Keystore files
+*.jks
+*.keystore
+
+# External native build folder generated in Android Studio 2.2+
+.externalNativeBuild/
+.cxx/
+
+# Google Services (if used)
+google-services.json
+
+# Captures (screenshots from device)
+captures/
+
+# Secrets
+*.env
+.env.*
+
+# Firebase service-account credentials (NEVER commit — contains private_key)
+*-firebase-adminsdk-*.json
+firebase-adminsdk-*.json
+
+# Supabase CLI local state
+supabase/.temp/
