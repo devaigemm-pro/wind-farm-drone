@@ -27,6 +27,14 @@ object DatabaseModule {
             AppDatabase::class.java,
             AppDatabase.DATABASE_NAME
         )
+            // Schemas are now exported to app/schemas (see build.gradle `room.schemaLocation`).
+            // Destructive fallback is retained ON PURPOSE: there is no exported migration
+            // history for v1..v11, so a hand-written migration could mismatch an existing
+            // device DB and crash on open. The sync queues are already purged on every app
+            // upgrade (SyncPurgeOnUpgrade) and the repair/cache tables are a rebuildable
+            // mirror of Supabase, so destructive recreation is non-destructive in practice.
+            // TODO(migrations): once v12+ ships, add explicit Migration(11,12)… objects here
+            // and drop this fallback so future upgrades preserve any new local-only tables.
             .fallbackToDestructiveMigration()
             .build()
     }

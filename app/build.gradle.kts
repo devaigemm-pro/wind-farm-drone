@@ -96,6 +96,12 @@ android {
     }
 }
 
+// Export Room schemas to version-controlled JSON (app/schemas) so future schema
+// changes can be migrated and validated instead of relying on destructive recreation.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     // AndroidX Core
     implementation("androidx.core:core-ktx:1.12.0")
