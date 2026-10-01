@@ -58,8 +58,9 @@ class RepairRepositoryImpl @Inject constructor(
             cacheDao.clearCampaigns()
             cacheDao.upsertCampaigns(campaigns.map { it.toEntity() })
             campaigns
-        } catch (e: Exception) {
-            // Offline (or transient failure): serve the cached campaigns.
+        } catch (e: java.io.IOException) {
+            // Fall back to cache ONLY on a real connectivity failure — not on parse
+            // errors / HTTP 4xx-5xx / RLS, which must surface instead of serving stale data.
             val cached = cacheDao.getCampaigns().map { it.toModel() }
             if (cached.isEmpty()) throw e   // nothing cached → surface the error
             cached
@@ -72,7 +73,8 @@ class RepairRepositoryImpl @Inject constructor(
                 cacheDao.clearWorkOrdersForQuote(quoteId)
                 cacheDao.upsertWorkOrders(orders.map { it.toEntity(quoteId) })
             }
-        } catch (e: Exception) {
+        } catch (e: java.io.IOException) {
+            // Offline fallback only on real connectivity failure (see getRepair).
             val cached = cacheDao.getWorkOrdersForQuote(quoteId).map { it.toModel() }
             if (cached.isEmpty()) throw e
             cached
@@ -197,9 +199,10 @@ class RepairRepositoryImpl @Inject constructor(
             }
 
             getRepair(repairDto.id).getOrThrow()
-        } catch (e: Exception) {
-            // Offline: reuse a repair already created (and cached) for this work order.
-            // Option A does NOT create new repairs offline (that requires server IDs).
+        } catch (e: java.io.IOException) {
+            // Connectivity dropped mid-flight: reuse a repair already created (and cached)
+            // for this work order. Non-IO errors (HTTP 4xx-5xx, parse) must surface, not
+            // be masked as "offline". Option A does NOT create new repairs offline.
             val cachedRepair = cacheDao.getRepairByWorkOrder(workOrderId)
                 ?: throw IllegalStateException(
                     "Sin conexión: esta reparación aún no se ha abierto con señal. " +
