@@ -229,6 +229,8 @@ class CampaignRepositoryImpl @Inject constructor(
         createdAt = parseInstant(createdAt)
     )
 
+    // A missing/unparseable server timestamp falls back to EPOCH (a clearly-sentinel value)
+    // instead of Instant.now(), so corrupt data never masquerades as a fresh record.
     private fun parseInstant(value: String?): Instant =
-        try { Instant.parse(value ?: "") } catch (_: Exception) { Instant.now() }
+        try { Instant.parse(value ?: "") } catch (_: Exception) { Instant.EPOCH }
 }

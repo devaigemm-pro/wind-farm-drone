@@ -113,9 +113,9 @@ class RepairRepositoryImpl @Inject constructor(
         runCatching {
             val ids = raw.mapNotNull { it.defectId }.distinct()
             if (ids.isNotEmpty()) {
-                val resp = api.getDefectNumbers("in.(${ids.joinToString(",")})")
-                if (resp.isSuccessful) {
-                    resp.body().orEmpty().forEach { d ->
+                val defectResp = api.getDefectNumbers("in.(${ids.joinToString(",")})")
+                if (defectResp.isSuccessful) {
+                    defectResp.body().orEmpty().forEach { d ->
                         if (!d.defectNumber.isNullOrBlank()) defectNumberById[d.id] = d.defectNumber
                         if (!d.defectIdentifier.isNullOrBlank()) defectIdentifierById[d.id] = d.defectIdentifier
                     }
