@@ -11,3 +11,12 @@ sdk.dir=/Users/YOUR_USER/Library/Android/sdk
 # Obtain from: https://developer.dji.com/user/apps
 # App bundle ID must match: com.coreinsight.drone
 DJI_API_KEY=your_dji_api_key_here
+# ─── Firebase App Distribution (release builds only) ────────────────
+# Used by app/build.gradle.kts for `./gradlew assembleRelease` distribution.
+# Leave blank for debug/simulator builds.
+firebaseAppId=your_firebase_app_id_here
+
+# Path to the Firebase service-account JSON (contains a private_key).
+# IMPORTANT: store this file OUTSIDE the repository (e.g. ~/.secrets/) and never commit it.
+# If it was ever committed, rotate the key in the Firebase console.
+firebaseServiceCredentialsFile=/Users/YOUR_USER/.secrets/your-firebase-adminsdk.json

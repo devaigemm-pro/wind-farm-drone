@@ -56,6 +56,13 @@ SUPABASE_URL = https://esphlzrzwmzeozjmyvqm.supabase.co
 SUPABASE_ANON_KEY = sb_publishable_zzmHc3HfGDfl6cAvgYbO2Q_575YjS0v
 ```
 
+### Security: handling secrets
+
+- **Never commit secrets.** `local.properties`, `*.env` and any `*-firebase-adminsdk-*.json` are gitignored.
+- The Firebase **service-account JSON contains a private key**. Store it **outside** the repo (e.g. `~/.secrets/`) and point `firebaseServiceCredentialsFile` in `local.properties` to that path.
+- The `SUPABASE_ANON_KEY` hardcoded in `app/build.gradle.kts` is the **publishable** anon key (safe for clients; row access is enforced by RLS). Do not place service-role keys in the app.
+- If any secret was ever committed to a remote, **rotate it** at the provider.
+
 ### Run Migrations
 
 Apply the SQL migrations in `supabase/migrations/` to your Supabase project:
