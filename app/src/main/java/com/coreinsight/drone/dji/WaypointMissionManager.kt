@@ -7,7 +7,6 @@ import dji.v5.common.callback.CommonCallbacks
 import dji.v5.common.error.IDJIError
 import dji.v5.manager.aircraft.waypoint3.WaypointMissionManager as DjiWaypointManager
 import dji.v5.manager.aircraft.waypoint3.model.WaypointMissionExecuteState
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File

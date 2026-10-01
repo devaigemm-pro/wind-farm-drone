@@ -2,14 +2,11 @@ package com.coreinsight.drone.dji
 
 import dji.sdk.keyvalue.key.FlightControllerKey
 import dji.sdk.keyvalue.key.ProductKey
-import dji.sdk.keyvalue.key.RemoteControllerKey
 import dji.sdk.keyvalue.value.product.ProductType
 import dji.v5.common.callback.CommonCallbacks
 import dji.v5.common.error.IDJIError
 import dji.v5.manager.SDKManager
-import dji.v5.manager.aircraft.perception.PerceptionManager
 import dji.v5.manager.interfaces.SDKManagerCallback
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
 import javax.inject.Inject
 import javax.inject.Singleton

@@ -175,7 +175,6 @@ class UploadManager @Inject constructor(
             "upload_photo" -> uploadPhotoFile(item)
             "upload_thumbnail" -> uploadThumbnailFile(item)
             "register_photo" -> registerPhotoRecord(item)
-            "update_status" -> updateStatus(item)
             else -> Result.failure(Exception("Unknown operation: ${item.operationType}"))
         }
 
@@ -261,14 +260,6 @@ class UploadManager @Inject constructor(
         )
 
         return photoRepository.registerPhoto(payload).map { }
-    }
-
-    /**
-     * Update campaign or inspection status.
-     */
-    private suspend fun updateStatus(item: SyncQueueEntity): Result<Unit> {
-        // This would call the appropriate repository method based on metadata
-        return Result.success(Unit)
     }
 
     /**
@@ -363,30 +354,11 @@ class UploadManager @Inject constructor(
     }
 
     /**
-     * Get estimated time remaining for all pending uploads.
-     */
-    fun estimateTimeRemaining(): Long {
-        val speed = _uploadSpeed.value
-        if (speed <= 0) return -1
-
-        val pending = _uploadProgress.value.totalItems - _uploadProgress.value.completedItems
-        val avgFileSize = 15L * 1024 * 1024 // 15MB average
-        val totalBytes = pending * avgFileSize
-
-        return totalBytes / speed // seconds
-    }
-
-    /**
      * Verify integrity after all uploads complete (RF-058).
      */
     suspend fun verifyIntegrity(campaignId: String): Result<Boolean> {
         val localCount = capturedPhotoDao.getCountForCampaign(campaignId)
         return photoRepository.verifyIntegrity(campaignId, localCount)
-    }
-
-    fun resetProgress() {
-        _uploadProgress.value = UploadProgress()
-        _uploadSpeed.value = 0
     }
 
     /** Remove completed sync entries to keep the queue clean. */
