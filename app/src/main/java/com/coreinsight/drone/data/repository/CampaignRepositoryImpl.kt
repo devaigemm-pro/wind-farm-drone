@@ -15,14 +15,11 @@ class CampaignRepositoryImpl @Inject constructor(
     private val tokenStorage: TokenStorage
 ) : CampaignRepository {
 
-    private fun getToken(): String =
-        tokenStorage.getBearerToken() ?: throw IllegalStateException("Not authenticated")
+
 
     override suspend fun getCampaigns(userId: String): Result<List<Campaign>> {
         return try {
-            val response = api.getCampaigns(
-                token = getToken()
-            )
+            val response = api.getCampaigns()
 
             if (!response.isSuccessful) {
                 return Result.failure(Exception("Failed to fetch campaigns: ${response.code()}"))
@@ -38,7 +35,6 @@ class CampaignRepositoryImpl @Inject constructor(
     override suspend fun getCampaignById(id: String): Result<Campaign> {
         return try {
             val response = api.getCampaignById(
-                token = getToken(),
                 idFilter = "eq.$id"
             )
 
@@ -61,7 +57,6 @@ class CampaignRepositoryImpl @Inject constructor(
                 ?: return Result.failure(Exception("Not authenticated"))
 
             val response = api.createCampaign(
-                token = getToken(),
                 campaign = CreateCampaignRequest(
                     name = name,
                     windFarmId = windFarmId,
@@ -85,7 +80,6 @@ class CampaignRepositoryImpl @Inject constructor(
     override suspend fun updateCampaignStatus(campaignId: String, status: CampaignStatus): Result<Unit> {
         return try {
             val response = api.updateCampaign(
-                token = getToken(),
                 idFilter = "eq.$campaignId",
                 update = UpdateCampaignRequest(status = status.value)
             )
@@ -112,7 +106,6 @@ class CampaignRepositoryImpl @Inject constructor(
     override suspend fun setCampaignUploader(campaignId: String, userId: String): Result<Unit> {
         return try {
             val response = api.updateCampaign(
-                token = getToken(),
                 idFilter = "eq.$campaignId",
                 update = UpdateCampaignRequest(createdBy = userId)
             )
@@ -137,7 +130,6 @@ class CampaignRepositoryImpl @Inject constructor(
     override suspend fun getInspectionsForCampaign(campaignId: String): Result<List<Inspection>> {
         return try {
             val response = api.getInspections(
-                token = getToken(),
                 campaignFilter = "eq.$campaignId"
             )
 
@@ -159,7 +151,6 @@ class CampaignRepositoryImpl @Inject constructor(
     ): Result<Inspection> {
         return try {
             val response = api.createInspection(
-                token = getToken(),
                 inspection = CreateInspectionRequest(
                     campaignId = campaignId,
                     turbineId = turbineId,
@@ -183,7 +174,6 @@ class CampaignRepositoryImpl @Inject constructor(
     override suspend fun updateInspectionStage(inspectionId: String, stage: InspectionStage): Result<Unit> {
         return try {
             val response = api.updateInspection(
-                token = getToken(),
                 idFilter = "eq.$inspectionId",
                 update = UpdateInspectionRequest(stage = stage.value)
             )
@@ -201,7 +191,6 @@ class CampaignRepositoryImpl @Inject constructor(
     override suspend fun setVerticalBlade(inspectionId: String, bladePosition: String): Result<Unit> {
         return try {
             val response = api.updateInspection(
-                token = getToken(),
                 idFilter = "eq.$inspectionId",
                 update = UpdateInspectionRequest(verticalBlade = bladePosition)
             )

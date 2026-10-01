@@ -22,7 +22,5 @@ interface SupabaseAuthApi {
     ): Response<AuthResponse>
 
     @POST("auth/v1/logout")
-    suspend fun logout(
-        @Header("Authorization") token: String
-    ): Response<Unit>
+    suspend fun logout(): Response<Unit>
 }

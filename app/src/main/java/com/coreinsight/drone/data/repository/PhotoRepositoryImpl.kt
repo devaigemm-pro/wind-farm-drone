@@ -1,6 +1,5 @@
 package com.coreinsight.drone.data.repository
 
-import com.coreinsight.drone.data.local.TokenStorage
 import com.coreinsight.drone.data.remote.SupabaseRestApi
 import com.coreinsight.drone.data.remote.SupabaseStorageApi
 import com.coreinsight.drone.data.remote.dto.*
@@ -16,11 +15,7 @@ import javax.inject.Singleton
 class PhotoRepositoryImpl @Inject constructor(
     private val restApi: SupabaseRestApi,
     private val storageApi: SupabaseStorageApi,
-    private val tokenStorage: TokenStorage
 ) : PhotoRepository {
-
-    private fun getToken(): String =
-        tokenStorage.getBearerToken() ?: throw IllegalStateException("Not authenticated")
 
     override suspend fun uploadPhoto(filePath: String, storagePath: String): Result<String> {
         return try {
@@ -31,7 +26,6 @@ class PhotoRepositoryImpl @Inject constructor(
 
             val requestBody = file.asRequestBody("image/jpeg".toMediaType())
             val response = storageApi.uploadFile(
-                token = getToken(),
                 contentType = "image/jpeg",
                 bucket = BUCKET_NAME,
                 path = storagePath,
@@ -61,7 +55,6 @@ class PhotoRepositoryImpl @Inject constructor(
         return try {
             val request = payload.toRegisterRequest()
             val response = restApi.registerPhoto(
-                token = getToken(),
                 photo = request
             )
 
@@ -101,7 +94,6 @@ class PhotoRepositoryImpl @Inject constructor(
             payloads.chunked(MAX_BATCH_SIZE).forEach { batch ->
                 val requests = batch.map { it.toRegisterRequest() }
                 val response = restApi.registerPhotoBatch(
-                    token = getToken(),
                     photos = requests
                 )
 
@@ -122,7 +114,6 @@ class PhotoRepositoryImpl @Inject constructor(
     override suspend fun getUploadProgress(campaignId: String): Result<List<BladeUploadProgress>> {
         return try {
             val response = restApi.getCampaignUploadProgress(
-                token = getToken(),
                 request = UploadProgressRequest(campaignIdParam = campaignId)
             )
 
@@ -140,7 +131,6 @@ class PhotoRepositoryImpl @Inject constructor(
     override suspend fun getPhotoCount(campaignId: String): Result<Int> {
         return try {
             val response = restApi.getPhotoCount(
-                token = getToken(),
                 campaignFilter = "eq.$campaignId"
             )
 

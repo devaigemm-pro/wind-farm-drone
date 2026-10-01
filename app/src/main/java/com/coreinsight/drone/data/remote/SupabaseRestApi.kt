@@ -12,7 +12,6 @@ interface SupabaseRestApi {
     // ─── Profiles ────────────────────────────────────────────────
     @GET("rest/v1/profiles")
     suspend fun getProfile(
-        @Header("Authorization") token: String,
         @Query("id") idFilter: String,     // "eq.{userId}"
         @Query("select") select: String = "*"
     ): Response<List<ProfileDto>>
@@ -20,21 +19,18 @@ interface SupabaseRestApi {
     // ─── Wind Farms ──────────────────────────────────────────────
     @GET("rest/v1/wind_farm")
     suspend fun getWindFarms(
-        @Header("Authorization") token: String,
         @Query("select") select: String = "*"
     ): Response<List<WindFarmDto>>
 
     // ─── Turbines ────────────────────────────────────────────────
     @GET("rest/v1/turbine")
     suspend fun getTurbines(
-        @Header("Authorization") token: String,
         @Query("wind_farm_id") windFarmFilter: String, // "eq.{farmId}"
         @Query("select") select: String = "*,blade(*)"
     ): Response<List<TurbineDto>>
 
     @GET("rest/v1/turbine")
     suspend fun getTurbineById(
-        @Header("Authorization") token: String,
         @Query("id") idFilter: String,     // "eq.{turbineId}"
         @Query("select") select: String = "*,blade(*)"
     ): Response<List<TurbineDto>>
@@ -42,14 +38,12 @@ interface SupabaseRestApi {
     // ─── Campaigns ───────────────────────────────────────────────
     @GET("rest/v1/campaign")
     suspend fun getCampaigns(
-        @Header("Authorization") token: String,
         @Query("select") select: String = "*",
         @Query("order") order: String = "created_at.desc"
     ): Response<List<CampaignDto>>
 
     @GET("rest/v1/campaign")
     suspend fun getCampaignById(
-        @Header("Authorization") token: String,
         @Query("id") idFilter: String,
         @Query("select") select: String = "*"
     ): Response<List<CampaignDto>>
@@ -57,14 +51,12 @@ interface SupabaseRestApi {
     @POST("rest/v1/campaign")
     @Headers("Prefer: return=representation")
     suspend fun createCampaign(
-        @Header("Authorization") token: String,
         @Body campaign: CreateCampaignRequest
     ): Response<List<CampaignDto>>
 
     @PATCH("rest/v1/campaign")
     @Headers("Prefer: return=representation")
     suspend fun updateCampaign(
-        @Header("Authorization") token: String,
         @Query("id") idFilter: String,
         @Body update: UpdateCampaignRequest
     ): Response<List<CampaignDto>>
@@ -72,7 +64,6 @@ interface SupabaseRestApi {
     // ─── Inspections ─────────────────────────────────────────────
     @GET("rest/v1/inspection")
     suspend fun getInspections(
-        @Header("Authorization") token: String,
         @Query("campaign_id") campaignFilter: String, // "eq.{campaignId}"
         @Query("select") select: String = "*"
     ): Response<List<InspectionDto>>
@@ -80,13 +71,11 @@ interface SupabaseRestApi {
     @POST("rest/v1/inspection")
     @Headers("Prefer: return=representation")
     suspend fun createInspection(
-        @Header("Authorization") token: String,
         @Body inspection: CreateInspectionRequest
     ): Response<List<InspectionDto>>
 
     @PATCH("rest/v1/inspection")
     suspend fun updateInspection(
-        @Header("Authorization") token: String,
         @Query("id") idFilter: String,
         @Body update: UpdateInspectionRequest
     ): Response<Unit>
@@ -100,7 +89,6 @@ interface SupabaseRestApi {
         "Prefer: resolution=merge-duplicates"
     )
     suspend fun registerPhoto(
-        @Header("Authorization") token: String,
         @Body photo: RegisterPhotoRequest
     ): Response<List<InspectionPhotoDto>>
 
@@ -110,13 +98,11 @@ interface SupabaseRestApi {
         "Prefer: resolution=merge-duplicates"
     )
     suspend fun registerPhotoBatch(
-        @Header("Authorization") token: String,
         @Body photos: List<RegisterPhotoRequest>
     ): Response<List<InspectionPhotoDto>>
 
     @GET("rest/v1/inspection_photo")
     suspend fun getPhotoCount(
-        @Header("Authorization") token: String,
         @Query("campaign_id") campaignFilter: String,
         @Query("select") select: String = "id",
         @Header("Prefer") prefer: String = "count=exact"
@@ -125,13 +111,11 @@ interface SupabaseRestApi {
     // ─── Flight Config ───────────────────────────────────────────
     @GET("rest/v1/turbine_model_flight_config")
     suspend fun getFlightConfigs(
-        @Header("Authorization") token: String,
         @Query("select") select: String = "*"
     ): Response<List<FlightConfigDto>>
 
     @GET("rest/v1/turbine_model_flight_config")
     suspend fun getFlightConfigByModel(
-        @Header("Authorization") token: String,
         @Query("model_name") modelFilter: String, // "eq.{modelName}"
         @Query("select") select: String = "*"
     ): Response<List<FlightConfigDto>>
@@ -139,7 +123,6 @@ interface SupabaseRestApi {
     // ─── RPC ─────────────────────────────────────────────────────
     @POST("rest/v1/rpc/get_campaign_upload_progress")
     suspend fun getCampaignUploadProgress(
-        @Header("Authorization") token: String,
         @Body request: UploadProgressRequest
     ): Response<List<BladeUploadProgressDto>>
 }

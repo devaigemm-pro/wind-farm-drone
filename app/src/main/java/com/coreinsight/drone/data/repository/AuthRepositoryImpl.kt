@@ -115,11 +115,13 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun getProfile(userId: String): Result<UserProfile> {
         return try {
-            val token = tokenStorage.getBearerToken()
-                ?: return Result.failure(Exception("Not authenticated"))
+            // Authorization is attached centrally by the OkHttp interceptor; still guard
+            // that we have a session before issuing the request.
+            if (tokenStorage.getBearerToken() == null) {
+                return Result.failure(Exception("Not authenticated"))
+            }
 
             val response = restApi.getProfile(
-                token = token,
                 idFilter = "eq.$userId"
             )
 
@@ -165,9 +167,8 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun logout() {
         try {
-            val token = tokenStorage.getBearerToken()
-            if (token != null) {
-                authApi.logout(token)
+            if (tokenStorage.getBearerToken() != null) {
+                authApi.logout()
             }
         } catch (_: Exception) {
             // Ignore network errors during logout

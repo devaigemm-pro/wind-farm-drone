@@ -1,6 +1,5 @@
 package com.coreinsight.drone.data.repository
 
-import com.coreinsight.drone.data.local.TokenStorage
 import com.coreinsight.drone.data.remote.SupabaseRestApi
 import com.coreinsight.drone.data.remote.dto.*
 import com.coreinsight.drone.domain.model.*
@@ -11,15 +10,13 @@ import javax.inject.Singleton
 @Singleton
 class WindFarmRepositoryImpl @Inject constructor(
     private val api: SupabaseRestApi,
-    private val tokenStorage: TokenStorage
 ) : WindFarmRepository {
 
-    private fun getToken(): String =
-        tokenStorage.getBearerToken() ?: throw IllegalStateException("Not authenticated")
+
 
     override suspend fun getWindFarms(): Result<List<WindFarm>> {
         return try {
-            val response = api.getWindFarms(token = getToken())
+            val response = api.getWindFarms()
 
             if (!response.isSuccessful) {
                 return Result.failure(Exception("Failed to fetch wind farms: ${response.code()}"))
@@ -35,7 +32,6 @@ class WindFarmRepositoryImpl @Inject constructor(
     override suspend fun getTurbinesForFarm(windFarmId: String): Result<List<Turbine>> {
         return try {
             val response = api.getTurbines(
-                token = getToken(),
                 windFarmFilter = "eq.$windFarmId"
             )
 
@@ -53,7 +49,6 @@ class WindFarmRepositoryImpl @Inject constructor(
     override suspend fun getTurbineWithBlades(turbineId: String): Result<Turbine> {
         return try {
             val response = api.getTurbineById(
-                token = getToken(),
                 idFilter = "eq.$turbineId"
             )
 
@@ -73,7 +68,6 @@ class WindFarmRepositoryImpl @Inject constructor(
     override suspend fun getFlightConfig(modelName: String): Result<TurbineModelFlightConfig> {
         return try {
             val response = api.getFlightConfigByModel(
-                token = getToken(),
                 modelFilter = "eq.$modelName"
             )
 
@@ -92,7 +86,7 @@ class WindFarmRepositoryImpl @Inject constructor(
 
     override suspend fun getAllFlightConfigs(): Result<List<TurbineModelFlightConfig>> {
         return try {
-            val response = api.getFlightConfigs(token = getToken())
+            val response = api.getFlightConfigs()
 
             if (!response.isSuccessful) {
                 return Result.failure(Exception("Failed to fetch flight configs: ${response.code()}"))

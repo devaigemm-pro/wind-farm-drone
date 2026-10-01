@@ -11,7 +11,6 @@ interface SupabaseStorageApi {
 
     @POST("storage/v1/object/{bucket}/{path}")
     suspend fun uploadFile(
-        @Header("Authorization") token: String,
         @Header("Content-Type") contentType: String,
         @Header("x-upsert") upsert: String = "true",
         @Path("bucket") bucket: String,
@@ -21,7 +20,6 @@ interface SupabaseStorageApi {
 
     @DELETE("storage/v1/object/{bucket}/{path}")
     suspend fun deleteFile(
-        @Header("Authorization") token: String,
         @Path("bucket") bucket: String,
         @Path("path", encoded = true) path: String
     ): Response<Unit>

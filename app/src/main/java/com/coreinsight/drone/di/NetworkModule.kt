@@ -4,6 +4,8 @@ import com.coreinsight.drone.BuildConfig
 import com.coreinsight.drone.data.remote.SupabaseAuthApi
 import com.coreinsight.drone.data.remote.SupabaseRestApi
 import com.coreinsight.drone.data.remote.SupabaseStorageApi
+import com.coreinsight.drone.data.local.TokenStorage
+import com.coreinsight.drone.data.remote.TokenAuthenticator
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import dagger.Module
@@ -15,6 +17,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
+import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
@@ -27,35 +30,61 @@ object NetworkModule {
         .setDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSSSS")
         .create()
 
+    private fun loggingInterceptor() = HttpLoggingInterceptor().apply {
+        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
+        else HttpLoggingInterceptor.Level.NONE
+    }
+
+    private fun OkHttpClient.Builder.withCommonConfig(): OkHttpClient.Builder = this
+        .addInterceptor(loggingInterceptor())
+        .addInterceptor { chain ->
+            // apikey + content-type on every request
+            val request = chain.request().newBuilder()
+                .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                .addHeader("Content-Type", "application/json")
+                .build()
+            chain.proceed(request)
+        }
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        // Hard cap on the TOTAL duration of a call. Key protection for intermittent
+        // networks / captive portals where isOnline may report true misleadingly.
+        .callTimeout(20, TimeUnit.SECONDS)
+
+    /**
+     * Bare client used ONLY by [TokenAuthenticator] to perform the refresh call.
+     * It carries no authenticator, so a refresh can never recurse into itself.
+     */
     @Provides
     @Singleton
-    fun provideOkHttpClient(): OkHttpClient {
-        val logging = HttpLoggingInterceptor().apply {
-            level = if (BuildConfig.DEBUG) {
-                HttpLoggingInterceptor.Level.BODY
-            } else {
-                HttpLoggingInterceptor.Level.NONE
-            }
-        }
+    @Named("refresh")
+    fun provideRefreshOkHttpClient(): OkHttpClient =
+        OkHttpClient.Builder().withCommonConfig().build()
 
-        return OkHttpClient.Builder()
-            .addInterceptor(logging)
+    @Provides
+    @Singleton
+    fun provideOkHttpClient(
+        authenticator: TokenAuthenticator,
+        tokenStorage: TokenStorage,
+    ): OkHttpClient =
+        OkHttpClient.Builder()
+            .withCommonConfig()
+            // Attach the bearer token to every request centrally, so endpoints no longer
+            // need an @Header("Authorization") parameter. Storage endpoints that upload
+            // files still work: this only adds a header when a token is present.
             .addInterceptor { chain ->
-                // Add apikey header to all requests
-                val request = chain.request().newBuilder()
-                    .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
-                    .addHeader("Content-Type", "application/json")
-                    .build()
+                val bearer = tokenStorage.getBearerToken()
+                val request = if (bearer != null) {
+                    chain.request().newBuilder().header("Authorization", bearer).build()
+                } else {
+                    chain.request()
+                }
                 chain.proceed(request)
             }
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            // Hard cap on the TOTAL duration of a call. Key protection for intermittent
-            // networks / captive portals where isOnline may report true misleadingly.
-            .callTimeout(20, TimeUnit.SECONDS)
+            // On 401, refresh the token and retry the original request once.
+            .authenticator(authenticator)
             .build()
-    }
 
     @Provides
     @Singleton

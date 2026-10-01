@@ -25,14 +25,13 @@ class RepairRepositoryImpl @Inject constructor(
     private val networkMonitor: com.coreinsight.drone.sync.NetworkMonitor
 ) : RepairRepository {
 
-    private fun token() = tokenStorage.getBearerToken()
-        ?: throw IllegalStateException("Not authenticated")
+
 
     override suspend fun getRepairCampaigns(): Result<List<RepairCampaign>> = runCatching {
         // Cache-first (offline navigation): try the network, cache on success, and
         // fall back to the local cache when there's no signal.
         try {
-            val resp = api.getRepairCampaignRows(token())
+            val resp = api.getRepairCampaignRows()
             if (!resp.isSuccessful) error("Failed to load repair campaigns: ${resp.code()}")
 
             val campaigns = resp.body().orEmpty()
@@ -40,7 +39,7 @@ class RepairRepositoryImpl @Inject constructor(
                 // Defensive: only active campaigns (open / in progress), never finalized.
                 .filter { it.status != "repair_done" }
                 .map { c ->
-                    val wos = api.getWorkOrdersByQuote(token(), "eq.${c.quoteId}").body().orEmpty()
+                    val wos = api.getWorkOrdersByQuote("eq.${c.quoteId}").body().orEmpty()
                     val completed = wos.count { it.repair?.status == "completed" }
                     RepairCampaign(
                         quoteId = c.quoteId!!,
@@ -82,7 +81,7 @@ class RepairRepositoryImpl @Inject constructor(
     }
 
     private suspend fun getWorkOrdersFromNetwork(quoteId: String): List<RepairWorkOrder> {
-        val resp = api.getWorkOrdersByQuote(token(), "eq.$quoteId")
+        val resp = api.getWorkOrdersByQuote("eq.$quoteId")
         if (!resp.isSuccessful) error("Failed to load work orders: ${resp.code()}")
         val raw = resp.body().orEmpty()
 
@@ -114,7 +113,7 @@ class RepairRepositoryImpl @Inject constructor(
         runCatching {
             val ids = raw.mapNotNull { it.defectId }.distinct()
             if (ids.isNotEmpty()) {
-                val resp = api.getDefectNumbers(token(), "in.(${ids.joinToString(",")})")
+                val resp = api.getDefectNumbers("in.(${ids.joinToString(",")})")
                 if (resp.isSuccessful) {
                     resp.body().orEmpty().forEach { d ->
                         if (!d.defectNumber.isNullOrBlank()) defectNumberById[d.id] = d.defectNumber
@@ -170,10 +169,9 @@ class RepairRepositoryImpl @Inject constructor(
         }
         try {
             // Reuse existing repair if present
-            val existing = api.getRepairByWorkOrder(token(), "eq.$workOrderId").body()?.firstOrNull()
+            val existing = api.getRepairByWorkOrder("eq.$workOrderId").body()?.firstOrNull()
             val repairDto = existing ?: run {
                 val created = api.createRepair(
-                    token(),
                     CreateRepairRequest(workOrderId, defectId, turbineId, technicianId)
                 )
                 if (!created.isSuccessful) error("Failed to create repair: ${created.code()}")
@@ -181,7 +179,7 @@ class RepairRepositoryImpl @Inject constructor(
             }
 
             // Ensure stages exist (seed from catalog on first creation)
-            val stages = api.getStages(token(), "eq.${repairDto.id}").body().orEmpty()
+            val stages = api.getStages("eq.${repairDto.id}").body().orEmpty()
             if (stages.isEmpty()) {
                 val seed = RepairStages.ALL.map {
                     CreateRepairStageRequest(
@@ -195,7 +193,7 @@ class RepairRepositoryImpl @Inject constructor(
                         enabled = !it.optional
                     )
                 }
-                api.createStages(token(), seed)
+                api.createStages(seed)
             }
 
             getRepair(repairDto.id).getOrThrow()
@@ -221,13 +219,13 @@ class RepairRepositoryImpl @Inject constructor(
             return@runCatching buildRepairFromCache(cached)
         }
         try {
-            val repairDto = api.getRepairById(token(), "eq.$repairId").body()?.firstOrNull()
+            val repairDto = api.getRepairById("eq.$repairId").body()?.firstOrNull()
                 ?: error("Repair not found")
-            val stageDtos = api.getStages(token(), "eq.$repairId").body().orEmpty()
+            val stageDtos = api.getStages("eq.$repairId").body().orEmpty()
 
             // Single call for all photo counts (avoids the N+1 per-stage requests).
             val countsByStage: Map<String, Int> = runCatching {
-                api.getRepairPhotoStageIds(token(), "eq.$repairId").body().orEmpty()
+                api.getRepairPhotoStageIds("eq.$repairId").body().orEmpty()
                     .mapNotNull { it.repairStageId }
                     .groupingBy { it }.eachCount()
             }.getOrDefault(emptyMap())
@@ -303,7 +301,7 @@ class RepairRepositoryImpl @Inject constructor(
         // Offline short-circuit: best-effort write. The current stage is recomputed/re-read
         // online, so skipping it offline is non-critical and avoids a 20s callTimeout hang.
         if (!networkMonitor.isOnlineNow()) return@runCatching Unit
-        val resp = api.updateRepair(token(), "eq.$repairId", UpdateRepairRequest(currentStage = stageCode))
+        val resp = api.updateRepair("eq.$repairId", UpdateRepairRequest(currentStage = stageCode))
         if (!resp.isSuccessful) error("Failed to set current stage: ${resp.code()}")
         Unit
     }
@@ -312,7 +310,7 @@ class RepairRepositoryImpl @Inject constructor(
         // Offline short-circuit: best-effort write. Z1/Z2 already live in the ViewModel's
         // local state; they persist when there's signal or on reopen online.
         if (!networkMonitor.isOnlineNow()) return@runCatching Unit
-        val resp = api.updateStage(token(), "eq.$repairStageId", UpdateRepairStageRequest(z1 = z1, z2 = z2))
+        val resp = api.updateStage("eq.$repairStageId", UpdateRepairStageRequest(z1 = z1, z2 = z2))
         if (!resp.isSuccessful) error("Failed to save Z values: ${resp.code()}")
         Unit
     }
@@ -327,7 +325,7 @@ class RepairRepositoryImpl @Inject constructor(
         // repair_id=eq.X & stage_code=in.(a,b,c). No rows are deleted → photos are preserved.
         val codes = stageCodes.joinToString(",")
         val resp = api.updateStagesByCodes(
-            token(), "eq.$repairId", "in.($codes)", UpdateRepairStageRequest(enabled = enabled)
+            "eq.$repairId", "in.($codes)", UpdateRepairStageRequest(enabled = enabled)
         )
         if (!resp.isSuccessful) error("Failed to toggle optional group: ${resp.code()}")
         Unit
@@ -337,7 +335,7 @@ class RepairRepositoryImpl @Inject constructor(
         // Offline short-circuit: best-effort write. The note lives in local state; it persists
         // when there's signal or on reopen online.
         if (!networkMonitor.isOnlineNow()) return@runCatching Unit
-        val resp = api.updateStage(token(), "eq.$repairStageId", UpdateRepairStageRequest(note = note))
+        val resp = api.updateStage("eq.$repairStageId", UpdateRepairStageRequest(note = note))
         if (!resp.isSuccessful) error("Failed to save note: ${resp.code()}")
         Unit
     }
@@ -348,7 +346,7 @@ class RepairRepositoryImpl @Inject constructor(
         // Offline short-circuit: best-effort write invoked after each capture. Skipping it
         // offline avoids piling up hung 20s callTimeout coroutines that freeze the UI.
         if (!networkMonitor.isOnlineNow()) return@runCatching Unit
-        val resp = api.updateStage(token(), "eq.$repairStageId", UpdateRepairStageRequest(status = status.value))
+        val resp = api.updateStage("eq.$repairStageId", UpdateRepairStageRequest(status = status.value))
         if (!resp.isSuccessful) error("Failed to update stage status: ${resp.code()}")
         Unit
     }
@@ -365,7 +363,6 @@ class RepairRepositoryImpl @Inject constructor(
         metadata: Map<String, Any?>?
     ): Result<Unit> = runCatching {
         val resp = api.registerRepairPhoto(
-            token(),
             RegisterRepairPhotoRequest(
                 repairId = repairId,
                 repairStageId = repairStageId,
@@ -392,7 +389,7 @@ class RepairRepositoryImpl @Inject constructor(
 
         // 1. Complete the repair session.
         val resp = api.updateRepair(
-            token(), "eq.$repairId",
+            "eq.$repairId",
             UpdateRepairRequest(status = "completed", completedAt = now)
         )
         // A 2xx status means the update succeeded. Do not require a non-empty body,
@@ -404,16 +401,16 @@ class RepairRepositoryImpl @Inject constructor(
         }
 
         // 2. Resolve the work order → defect_id + quote_id.
-        val wo = api.getWorkOrderById(token(), "eq.$workOrderId").body()?.firstOrNull()
+        val wo = api.getWorkOrderById("eq.$workOrderId").body()?.firstOrNull()
         val defectId = wo?.defectId
         val quoteId = wo?.quoteId
 
         // 3. Mark the defect as repaired (resolved = true) and the work order completed.
         //    Best-effort: a failure here must not undo the finalized repair.
         if (defectId != null) {
-            runCatching { api.updateDefect(token(), "eq.$defectId", UpdateDefectRequest(resolved = true)) }
+            runCatching { api.updateDefect("eq.$defectId", UpdateDefectRequest(resolved = true)) }
         }
-        runCatching { api.updateWorkOrder(token(), "eq.$workOrderId", UpdateWorkOrderRequest(status = "completed")) }
+        runCatching { api.updateWorkOrder("eq.$workOrderId", UpdateWorkOrderRequest(status = "completed")) }
 
         // 4. If every defect of the campaign is now repaired, finalize the campaign.
         if (quoteId != null) {
@@ -433,7 +430,7 @@ class RepairRepositoryImpl @Inject constructor(
      * to this quote (campaign.quote_id = quoteId).
      */
     private suspend fun refreshCampaignStatus(quoteId: String) {
-        val wos = api.getWorkOrdersByQuote(token(), "eq.$quoteId").body().orEmpty()
+        val wos = api.getWorkOrdersByQuote("eq.$quoteId").body().orEmpty()
         if (wos.isEmpty()) return
 
         val completed = wos.count { it.repair?.status == "completed" }
@@ -442,7 +439,7 @@ class RepairRepositoryImpl @Inject constructor(
             completed > 0 -> "repair_in_progress"
             else -> "repair_open"
         }
-        api.updateCampaign(token(), "eq.$quoteId", UpdateCampaignRequest(status = newStatus))
+        api.updateCampaign("eq.$quoteId", UpdateCampaignRequest(status = newStatus))
     }
 
     override suspend fun uploadRepairPhoto(filePath: String, storagePath: String): Result<String> = runCatching {
@@ -450,7 +447,6 @@ class RepairRepositoryImpl @Inject constructor(
         if (!file.exists()) error("File not found: $filePath")
         val body = file.asRequestBody("image/jpeg".toMediaType())
         val resp = storageApi.uploadFile(
-            token = token(),
             contentType = "image/jpeg",
             bucket = BUCKET,
             path = storagePath,
@@ -463,13 +459,13 @@ class RepairRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getStagePhotoCount(repairStageId: String): Result<Int> = runCatching {
-        val resp = api.getStagePhotoCount(token(), "eq.$repairStageId")
+        val resp = api.getStagePhotoCount("eq.$repairStageId")
         val range = resp.headers()["content-range"]
         range?.substringAfter("/")?.toIntOrNull() ?: resp.body()?.size ?: 0
     }
 
     override suspend fun deleteStagePhoto(photoId: String): Result<Unit> = runCatching {
-        val resp = api.deleteRepairPhoto(token(), "eq.$photoId")
+        val resp = api.deleteRepairPhoto("eq.$photoId")
         if (!resp.isSuccessful) error("Failed to delete photo: ${resp.code()}")
         Unit
     }
@@ -478,7 +474,7 @@ class RepairRepositoryImpl @Inject constructor(
         // Offline: there is no remote gallery to fetch. Local optimistic photos are
         // handled by the ViewModel, so return empty instead of blocking on the network.
         if (!networkMonitor.isOnlineNow()) return@runCatching emptyList()
-        val resp = api.getStagePhotos(token(), "eq.$repairStageId")
+        val resp = api.getStagePhotos("eq.$repairStageId")
         if (!resp.isSuccessful) error("Failed to load stage photos: ${resp.code()}")
         resp.body().orEmpty()
             .filter { !it.storagePath.isNullOrBlank() }
