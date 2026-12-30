@@ -1,0 +1,73 @@
+name: Release
+
+# Se dispara al crear un tag vX.Y.Z. Compila firmado y publica a Firebase App Distribution (grupo "testers").
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build signed APK and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: production   # permite exigir aprobación manual en Settings > Environments
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore signing keystore and Firebase credentials
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-sa.json"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Compute monotonic build number
+        run: |
+          BASE=$(grep '^VERSION_BUILD=' app/version.properties | cut -d= -f2)
+          echo "BUILD_NUMBER=$((BASE + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      - name: Unit tests
+        run: ./gradlew :app:testProdDebugUnitTest --stacktrace
+
+      - name: Lint
+        run: ./gradlew :app:lintProdDebug --stacktrace
+
+      - name: Build and publish to Firebase App Distribution
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleProdRelease :app:appDistributionUploadProdRelease \
+            -PbuildNumber="$BUILD_NUMBER" \
+            -PfirebaseAppId="${{ secrets.FIREBASE_APP_ID }}" \
+            -PfirebaseServiceCredentialsFile="$RUNNER_TEMP/firebase-sa.json" \
+            --stacktrace
+
+      - name: Verify APK is signed with the release key
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/prod/release/*.apk | grep -E "Signer #1 certificate (DN|SHA-256)"
+
+      - name: Cleanup secrets
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/firebase-sa.json"
+
+      - name: Keep signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-prod-release-${{ github.ref_name }}
+          path: app/build/outputs/apk/prod/release/*.apk
+          retention-days: 30

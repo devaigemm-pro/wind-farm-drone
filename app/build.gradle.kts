@@ -36,12 +36,22 @@ val buildNumber: Int = (versionProps.getProperty("VERSION_BUILD") ?: "0").toInt(
 val isFirebaseUpload = gradle.startParameter.taskNames.any {
     it.contains("appDistributionUpload", ignoreCase = true)
 }
-val nextBuildNumber: Int = if (isFirebaseUpload) buildNumber + 1 else buildNumber
-if (isFirebaseUpload) {
+// En CI el número lo inyecta el pipeline (-PbuildNumber=N) y NO se escribe version.properties.
+val ciBuildNumber: Int? = (project.findProperty("buildNumber") as? String)?.toIntOrNull()
+val nextBuildNumber: Int = ciBuildNumber
+    ?: if (isFirebaseUpload) buildNumber + 1 else buildNumber
+if (isFirebaseUpload && ciBuildNumber == null) {
     versionProps.setProperty("VERSION_BUILD", nextBuildNumber.toString())
     versionPropsFile.outputStream().use { versionProps.store(it, "Auto-incremented build number") }
 }
 
+// Firma de release: variables de entorno (CI) o local.properties. Si faltan, se firma con debug
+// (builds locales y CI de verificación siguen funcionando, pero NO son distribuibles de forma estable).
+fun signingValue(key: String): String? =
+    System.getenv(key)?.takeIf { it.isNotBlank() } ?: localProps.getProperty(key)?.takeIf { it.isNotBlank() }
+val releaseKeystorePath: String? = signingValue("KEYSTORE_FILE")
+val hasReleaseSigning: Boolean = releaseKeystorePath != null && file(releaseKeystorePath).exists() &&
+    signingValue("KEYSTORE_PASSWORD") != null && signingValue("KEY_ALIAS") != null && signingValue("KEY_PASSWORD") != null
 android {
     namespace = "com.coreinsight.drone"
     compileSdk = 34
@@ -82,10 +92,20 @@ android {
             buildConfigField("String", "SUPABASE_ANON_KEY", "\"$localSupabaseAnonKey\"")
         }
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = signingValue("KEYSTORE_PASSWORD")
+                keyAlias = signingValue("KEY_ALIAS")
+                keyPassword = signingValue("KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
-            signingConfig = signingConfigs.getByName("debug")   // firma con debug keystore → apto para Firebase App Distribution
+            signingConfig = signingConfigs.getByName(if (hasReleaseSigning) "release" else "debug")
             buildConfigField("Boolean", "SIMULATOR_MODE", "false")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
