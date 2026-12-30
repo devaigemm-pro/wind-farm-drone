@@ -1,0 +1,28 @@
+# Se suma a la configuración por defecto de detekt (buildUponDefaultConfig = true).
+# Reglas ajustadas a este proyecto Android (ViewBinding, Hilt, Room).
+complexity:
+  LongMethod:
+    threshold: 80
+  LargeClass:
+    threshold: 500
+  TooManyFunctions:
+    thresholdInClasses: 30
+    thresholdInFiles: 30
+    ignoreAnnotated: ['Dao']
+style:
+  MagicNumber:
+    active: false          # demasiado ruido en UI/layouts; revisar más adelante
+  MaxLineLength:
+    maxLineLength: 140
+  UnusedPrivateMember:
+    active: true
+  ReturnCount:
+    active: false
+potential-bugs:
+  UnsafeCallOnNullableType:
+    active: true           # detecta !! nuevos; el baseline congela los existentes
+exceptions:
+  TooGenericExceptionCaught:
+    active: false          # cubierto por suspendRunCatching y revisión manual
+  SwallowedException:
+    active: false

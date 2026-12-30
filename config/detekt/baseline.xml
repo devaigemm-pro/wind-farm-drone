@@ -1,0 +1,231 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>ComplexCondition:CleaningUploadManager.kt$CleaningUploadManager$!forceRetry &amp;&amp; networkMonitor.isOnline.value &amp;&amp; unusableProbes &lt; MAX_UNUSABLE_PROBES &amp;&amp; !networkMonitor.probeUsable()</ID>
+    <ID>ComplexCondition:HoistCertUploadManager.kt$HoistCertUploadManager$!forceRetry &amp;&amp; networkMonitor.isOnline.value &amp;&amp; unusableProbes &lt; MAX_UNUSABLE_PROBES &amp;&amp; !networkMonitor.probeUsable()</ID>
+    <ID>ComplexCondition:LineChartView.kt$LineChartView$n == 1 || (!dim &amp;&amp; (isTotal || isFocus || series.size == 1))</ID>
+    <ID>ComplexCondition:PullRefreshLayout.kt$PullRefreshLayout$!pulling &amp;&amp; dy &gt; slop &amp;&amp; dy &gt; Math.abs(dx) &amp;&amp; !c.canScrollVertically(-1)</ID>
+    <ID>ComplexCondition:RepairUploadManager.kt$RepairUploadManager$!forceRetry &amp;&amp; networkMonitor.isOnline.value &amp;&amp; unusableProbes &lt; MAX_UNUSABLE_PROBES &amp;&amp; !networkMonitor.probeUsable()</ID>
+    <ID>ConstructorParameterNaming:SupabaseStorageApi.kt$UploadResponse$val Key: String?</ID>
+    <ID>CyclomaticComplexMethod:CaptureScreenController.kt$CaptureScreenController$fun applyLayout()</ID>
+    <ID>CyclomaticComplexMethod:CleaningDetailFragment.kt$CleaningDetailFragment$private fun observeState()</ID>
+    <ID>CyclomaticComplexMethod:CleaningUploadManager.kt$CleaningUploadManager$private suspend fun processItem(item: CleaningSyncQueueEntity): Boolean</ID>
+    <ID>CyclomaticComplexMethod:CleaningUploadManager.kt$CleaningUploadManager$private suspend fun processQueue()</ID>
+    <ID>CyclomaticComplexMethod:HoistCertDetailFragment.kt$HoistCertDetailFragment$private fun observeState()</ID>
+    <ID>CyclomaticComplexMethod:HoistCertUploadManager.kt$HoistCertUploadManager$private suspend fun processItem(item: HoistCertSyncQueueEntity): Boolean</ID>
+    <ID>CyclomaticComplexMethod:HoistCertUploadManager.kt$HoistCertUploadManager$private suspend fun processQueue()</ID>
+    <ID>CyclomaticComplexMethod:HoistItemAdapter.kt$HoistItemAdapter.VH$fun bind(row: HoistItemRow, position: Int)</ID>
+    <ID>CyclomaticComplexMethod:LineChartView.kt$LineChartView$override fun drawPlot(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float)</ID>
+    <ID>CyclomaticComplexMethod:PhotoCaptureHandler.kt$PhotoCaptureHandler$suspend fun captureAtWaypoint( campaignId: String, waypoint: Waypoint, inspectionId: String? = null ): CaptureResult</ID>
+    <ID>CyclomaticComplexMethod:ProgressRepository.kt$ProgressRepository$private suspend fun loadRepair(wf: String): List&lt;ProgressCampaign&gt;</ID>
+    <ID>CyclomaticComplexMethod:Repair.kt$RepairStages$fun displayNumber(stageCode: String?, sortOrder: Int?, sanPedro: Boolean): String</ID>
+    <ID>CyclomaticComplexMethod:RepairDetailFragment.kt$RepairDetailFragment$private fun observeState()</ID>
+    <ID>CyclomaticComplexMethod:RepairDetailViewModel.kt$RepairDetailViewModel$fun goToStage(requestedIndex: Int)</ID>
+    <ID>CyclomaticComplexMethod:RepairRepositoryImpl.kt$RepairRepositoryImpl$override suspend fun getRepair(repairId: String): Result&lt;Repair&gt;</ID>
+    <ID>CyclomaticComplexMethod:RepairRepositoryImpl.kt$RepairRepositoryImpl$private suspend fun getWorkOrdersFromNetwork(quoteId: String): List&lt;RepairWorkOrder&gt;</ID>
+    <ID>CyclomaticComplexMethod:RepairRepositoryImpl.kt$RepairRepositoryImpl$private suspend fun reconcileSanPedroStages( repairId: String, workOrderId: String, stages: List&lt;RepairStageDto&gt; )</ID>
+    <ID>CyclomaticComplexMethod:RepairUploadManager.kt$RepairUploadManager$private suspend fun processItem(item: RepairSyncQueueEntity): Boolean</ID>
+    <ID>CyclomaticComplexMethod:RepairUploadManager.kt$RepairUploadManager$private suspend fun processQueue()</ID>
+    <ID>CyclomaticComplexMethod:StageAdapter.kt$StageAdapter.VH$fun bind(row: StageRow, position: Int)</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:CleaningPhotoCapture.kt$CleaningPhotoCapture$val (photoFile, thumbFile, filename, capturedAt) = newPhotoTarget(campaignId, zoneCode, captureOrder)</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:HoistCertPhotoCapture.kt$HoistCertPhotoCapture$val (photoFile, thumbFile, filename, capturedAt) = newPhotoTarget(campaignId, itemCode, captureOrder)</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:RepairPhotoCapture.kt$RepairPhotoCapture$val (photoFile, thumbFile, filename, capturedAt) = newPhotoTarget(repairId, stageCode, captureOrder)</ID>
+    <ID>EmptyFunctionBlock:HoistCertDetailFragment.kt$HoistCertDetailFragment.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:RepairDetailFragment.kt$RepairDetailFragment.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:WaypointMissionManager.kt$WaypointMissionManager${}</ID>
+    <ID>ExplicitItLambdaParameter:HoistCertDetailFragment.kt$HoistCertDetailFragment${ i, it -&gt; HoistItemRow(it, i == st.currentItemIndex) }</ID>
+    <ID>ImplicitDefaultLocale:CleaningPhotoCapture.kt$CleaningPhotoCapture$String.format("%03d", captureOrder)</ID>
+    <ID>ImplicitDefaultLocale:HoistCertPhotoCapture.kt$HoistCertPhotoCapture$String.format("%03d", captureOrder)</ID>
+    <ID>ImplicitDefaultLocale:MissionDashboardFragment.kt$MissionDashboardFragment$String.format("%.1f", plan.estimatedDistanceM / 1000)</ID>
+    <ID>ImplicitDefaultLocale:PhotoCaptureHandler.kt$PhotoCaptureHandler$String.format("%03d", waypoint.bladePosition)</ID>
+    <ID>ImplicitDefaultLocale:PhotoCaptureHandler.kt$PhotoCaptureHandler$String.format("%03d", waypoint.flightPlanOrder)</ID>
+    <ID>ImplicitDefaultLocale:RepairPhotoCapture.kt$RepairPhotoCapture$String.format("%03d", captureOrder)</ID>
+    <ID>ImplicitDefaultLocale:SyncStatusFragment.kt$SyncStatusFragment$String.format("%.1f", mbps)</ID>
+    <ID>LongMethod:CleaningDetailFragment.kt$CleaningDetailFragment$override fun onViewCreated(view: View, savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:CleaningDetailFragment.kt$CleaningDetailFragment$private fun observeState()</ID>
+    <ID>LongMethod:HoistCertDetailFragment.kt$HoistCertDetailFragment$override fun onViewCreated(view: View, savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:HoistCertDetailFragment.kt$HoistCertDetailFragment$private fun observeState()</ID>
+    <ID>LongMethod:PhotoCaptureHandler.kt$PhotoCaptureHandler$suspend fun captureAtWaypoint( campaignId: String, waypoint: Waypoint, inspectionId: String? = null ): CaptureResult</ID>
+    <ID>LongMethod:RepairDetailFragment.kt$RepairDetailFragment$override fun onViewCreated(view: View, savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:RepairDetailFragment.kt$RepairDetailFragment$private fun observeState()</ID>
+    <ID>LongParameterList:BaseChartView.kt$BaseChartView$( canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, ticks: List&lt;Pair&lt;Double, String&gt;&gt;, maxValue: Double )</ID>
+    <ID>LongParameterList:CaptureScreenController.kt$CaptureScreenController$( private val activity: Activity, private val root: ConstraintLayout, private val cameraPreview: View, private val contentRow: View, private val sidePanel: View, private val reviewLayout: LinearLayout, private val toolBar: View, private val bottomBar: LinearLayout, private val btnGallery: View, private val btnShowPanel: View, private val overlayInfo: View, private val syncBadge: View, private val tvSyncBadgeCount: android.widget.TextView, private val tvStageOverlay: android.widget.TextView, private val btnCamera: MaterialButton, private val btnRotate: MaterialButton, private val btnCapture: View, private val btnClosePanel: View, private val onStartCamera: () -&gt; Unit, private val onStopCamera: () -&gt; Unit )</ID>
+    <ID>LongParameterList:CleaningPhotoCapture.kt$CleaningPhotoCapture$( campaignId: String, zoneCode: String, captureOrder: Int, photoFile: File, thumbFile: File, filename: String, capturedAt: String )</ID>
+    <ID>LongParameterList:CleaningRepository.kt$CleaningRepository$( campaignId: String, zoneCode: String, storagePath: String, thumbnailPath: String?, filename: String, captureOrder: Int, capturedAt: String?, metadata: Map&lt;String, Any?&gt;? )</ID>
+    <ID>LongParameterList:CleaningUploadManager.kt$CleaningUploadManager$( campaignId: String, zoneCode: String, captureOrder: Int, localFilePath: String, storagePath: String, thumbnailLocalPath: String?, thumbnailStoragePath: String?, filename: String, capturedAt: String? )</ID>
+    <ID>LongParameterList:FlightPlanGenerator.kt$FlightPlanGenerator$( droneLat: Double, droneLng: Double, targetLat: Double, targetLng: Double, face: BladeFace, bladeAngleDeg: Double )</ID>
+    <ID>LongParameterList:FlightPlanGenerator.kt$FlightPlanGenerator$( turbineLat: Double, turbineLng: Double, hubHeightM: Double, bladeLengthM: Double, bladeAngleDeg: Double, face: BladeFace, captureDistanceM: Double, photosPerFace: Int, flightSpeedMs: Double, config: TurbineModelFlightConfig, blade: Blade, startOrder: Int )</ID>
+    <ID>LongParameterList:HoistCertPhotoCapture.kt$HoistCertPhotoCapture$( campaignId: String, itemCode: String, captureOrder: Int, photoFile: File, thumbFile: File, filename: String, capturedAt: String )</ID>
+    <ID>LongParameterList:HoistCertRepository.kt$HoistCertRepository$( campaignId: String, itemCode: String, hoistItemId: String?, storagePath: String, thumbnailPath: String?, filename: String, captureOrder: Int, capturedAt: String?, metadata: Map&lt;String, Any?&gt;? )</ID>
+    <ID>LongParameterList:HoistCertRepository.kt$HoistCertRepository$( campaignId: String, itemCode: String, itemType: String, passed: Boolean?, measurementValue: String?, measurementUnit: String? )</ID>
+    <ID>LongParameterList:HoistCertUploadManager.kt$HoistCertUploadManager$( campaignId: String, itemCode: String, captureOrder: Int, localFilePath: String, storagePath: String, thumbnailLocalPath: String?, thumbnailStoragePath: String?, filename: String, capturedAt: String? )</ID>
+    <ID>LongParameterList:HoistCertUploadManager.kt$HoistCertUploadManager$( campaignId: String, itemCode: String, itemType: String, passed: Boolean?, measurementValue: String?, measurementUnit: String? )</ID>
+    <ID>LongParameterList:MissionDashboardViewModel.kt$MissionDashboardViewModel$( savedStateHandle: SavedStateHandle, private val campaignRepository: CampaignRepository, private val windFarmRepository: WindFarmRepository, private val flightPlanGenerator: FlightPlanGenerator, private val photoRepository: com.coreinsight.drone.domain.repository.PhotoRepository, private val waypointMissionManager: WaypointMissionManager, private val droneConnection: DroneConnectionManager, private val telemetryManager: TelemetryManager, private val flightController: FlightController, private val photoCaptureHandler: PhotoCaptureHandler, private val uploadManager: UploadManager, private val networkMonitor: NetworkMonitor, private val simulatorMode: SimulatorMode, private val cameraXCaptureManager: CameraXCaptureManager, private val tokenStorage: com.coreinsight.drone.data.local.TokenStorage, private val capturedPhotoDao: CapturedPhotoDao, private val syncQueueDao: SyncQueueDao, private val flightLogDao: FlightLogDao )</ID>
+    <ID>LongParameterList:PhotoCaptureHandler.kt$PhotoCaptureHandler$( @ApplicationContext private val context: Context, private val cameraController: CameraController, private val cameraXCaptureManager: CameraXCaptureManager, private val telemetryManager: TelemetryManager, private val capturedPhotoDao: CapturedPhotoDao, private val flightLogDao: FlightLogDao, private val uploadManager: UploadManager, private val campaignRepository: com.coreinsight.drone.domain.repository.CampaignRepository, private val gson: Gson )</ID>
+    <ID>LongParameterList:RepairPhotoCapture.kt$RepairPhotoCapture$( repairId: String, repairStageId: String, stageCode: String, captureOrder: Int, photoFile: File, thumbFile: File, filename: String, capturedAt: String )</ID>
+    <ID>LongParameterList:RepairRepository.kt$RepairRepository$( repairId: String, repairStageId: String, stageCode: String, storagePath: String, thumbnailPath: String?, filename: String, captureOrder: Int, capturedAt: String?, metadata: Map&lt;String, Any?&gt;? )</ID>
+    <ID>LongParameterList:RepairUploadManager.kt$RepairUploadManager$( repairId: String, repairStageId: String, stageCode: String, captureOrder: Int, localFilePath: String, storagePath: String, thumbnailLocalPath: String?, thumbnailStoragePath: String?, filename: String, capturedAt: String? )</ID>
+    <ID>LongParameterList:SupabaseProgressApi.kt$SupabaseProgressApi$( @Query("select") select: String, @Query("wind_farm_id") windFarmFilter: String? = null, // "eq.{id}" @Query("type") typeFilter: String? = null, // "eq.cleaning" @Query("parent_campaign_id") parentFilter: String? = null, // "in.(a,b)" @Query("order") order: String = "id.asc", @Query("limit") limit: Int = 1000, @Query("offset") offset: Int = 0 )</ID>
+    <ID>LongParameterList:UploadManager.kt$UploadManager$( campaignId: String, inspectionId: String?, bladeId: String, face: String, radialPosition: Double, flightPlanOrder: Int, localFilePath: String, storagePath: String, filename: String, thumbnailLocalPath: String?, thumbnailStoragePath: String?, capturedAt: String?, metadataJson: String? )</ID>
+    <ID>LoopWithTooManyJumpStatements:CleaningUploadManager.kt$CleaningUploadManager$while</ID>
+    <ID>LoopWithTooManyJumpStatements:HoistCertUploadManager.kt$HoistCertUploadManager$while</ID>
+    <ID>LoopWithTooManyJumpStatements:LineChartView.kt$LineChartView$for</ID>
+    <ID>LoopWithTooManyJumpStatements:RepairUploadManager.kt$RepairUploadManager$while</ID>
+    <ID>LoopWithTooManyJumpStatements:SyncWorker.kt$SyncWorker$for</ID>
+    <ID>LoopWithTooManyJumpStatements:UploadManager.kt$UploadManager$while</ID>
+    <ID>MaxLineLength:CaptureScreenController.kt$CaptureScreenController$*</ID>
+    <ID>MaxLineLength:CapturedPhotoDao.kt$CapturedPhotoDao$@Query("SELECT * FROM captured_photos WHERE campaign_id = :campaignId AND blade_id = :bladeId AND face = :face ORDER BY flight_plan_order ASC")</ID>
+    <ID>MaxLineLength:CleaningSyncQueueDao.kt$CleaningSyncQueueDao$@Query("SELECT COUNT(*) FROM cleaning_sync_queue WHERE campaign_id = :campaignId AND operation_type != 'finalize_cleaning' AND status != 'completed'")</ID>
+    <ID>MaxLineLength:CleaningSyncQueueDao.kt$CleaningSyncQueueDao$@Query("SELECT COUNT(*) FROM cleaning_sync_queue WHERE campaign_id = :campaignId AND operation_type IN ('upload_photo','upload_thumbnail') AND status != 'completed' AND (storage_path = :storagePath OR thumbnail_storage_path = :thumbPath)")</ID>
+    <ID>MaxLineLength:CleaningSyncQueueDao.kt$CleaningSyncQueueDao$@Query("SELECT COUNT(*) FROM cleaning_sync_queue WHERE campaign_id = :campaignId AND zone_code = :zoneCode AND operation_type = 'register_photo' AND (status = 'pending' OR status = 'failed')")</ID>
+    <ID>MaxLineLength:CleaningSyncQueueDao.kt$CleaningSyncQueueDao$@Query("UPDATE cleaning_sync_queue SET status = 'failed', retry_count = retry_count + 1, error_message = :error, last_attempt_at = :timestamp WHERE id = :id")</ID>
+    <ID>MaxLineLength:HoistCert.kt$HoistCertItems$item("cadena_sin_desgaste", "Sin desgaste, abrasión, grietas, deformación ni eslabones rígidos", "cadena_carga", HoistItemType.CHECK)</ID>
+    <ID>MaxLineLength:HoistCert.kt$HoistCertItems$item("critica_holgura_freno_020_050", "Verificación holgura de freno entre 0.20mm a 0.50mm", "inspeccion_critica", HoistItemType.MEASUREMENT, unit = "mm")</ID>
+    <ID>MaxLineLength:HoistCert.kt$HoistCertItems$item("critica_holgura_freno_050_100", "Verificación holgura de freno entre 0.50mm a 1mm", "inspeccion_critica", HoistItemType.MEASUREMENT, unit = "mm")</ID>
+    <ID>MaxLineLength:HoistCertSyncQueueDao.kt$HoistCertSyncQueueDao$@Query("SELECT COUNT(*) FROM hoist_sync_queue WHERE campaign_id = :campaignId AND item_code = :itemCode AND operation_type = 'register_photo' AND (status = 'pending' OR status = 'failed')")</ID>
+    <ID>MaxLineLength:HoistCertSyncQueueDao.kt$HoistCertSyncQueueDao$@Query("SELECT COUNT(*) FROM hoist_sync_queue WHERE campaign_id = :campaignId AND operation_type != 'finalize_hoist' AND status != 'completed'")</ID>
+    <ID>MaxLineLength:HoistCertSyncQueueDao.kt$HoistCertSyncQueueDao$@Query("SELECT COUNT(*) FROM hoist_sync_queue WHERE campaign_id = :campaignId AND operation_type IN ('upload_photo','upload_thumbnail') AND status != 'completed' AND (storage_path = :storagePath OR thumbnail_storage_path = :thumbPath)")</ID>
+    <ID>MaxLineLength:HoistCertSyncQueueDao.kt$HoistCertSyncQueueDao$@Query("UPDATE hoist_sync_queue SET status = 'failed', retry_count = retry_count + 1, error_message = :error, last_attempt_at = :timestamp WHERE id = :id")</ID>
+    <ID>MaxLineLength:MissionDashboardFragment.kt$MissionDashboardFragment$"${plan.totalPhotos} waypoints • ~${plan.estimatedDurationMinutes.toInt()} min • ${String.format("%.1f", plan.estimatedDistanceM / 1000)} km"</ID>
+    <ID>MaxLineLength:Repair.kt$RepairStages$private val SP_VIGA_CODES = listOf("sp_viga", "sp_viga_carbono", "sp_viga_vacio", "sp_viga_manta", "sp_viga_postcurado", "sp_viga_resultado")</ID>
+    <ID>MaxLineLength:RepairCampaignFragment.kt$RepairCampaignFragment$binding.tvSyncState.text = if (st.pendingSync == 1) "1 foto por sincronizar" else "${st.pendingSync} fotos por sincronizar"</ID>
+    <ID>MaxLineLength:RepairCampaignFragment.kt$RepairCampaignFragment$binding.tvSyncState.text = if (st.pendingSync &gt; 0) "Sincronizando… ${st.pendingSync} fotos" else "Sincronizando…"</ID>
+    <ID>MaxLineLength:RepairDetailFragment.kt$RepairDetailFragment$if</ID>
+    <ID>MaxLineLength:RepairSyncQueueDao.kt$RepairSyncQueueDao$@Query("SELECT COUNT(*) FROM repair_sync_queue WHERE repair_id = :repairId AND operation_type != 'finalize_repair' AND status != 'completed'")</ID>
+    <ID>MaxLineLength:RepairSyncQueueDao.kt$RepairSyncQueueDao$@Query("SELECT COUNT(*) FROM repair_sync_queue WHERE repair_id = :repairId AND operation_type IN ('upload_photo','upload_thumbnail') AND status != 'completed' AND (storage_path = :storagePath OR thumbnail_storage_path = :thumbPath)")</ID>
+    <ID>MaxLineLength:RepairSyncQueueDao.kt$RepairSyncQueueDao$@Query("SELECT COUNT(*) FROM repair_sync_queue WHERE repair_stage_id = :stageId AND operation_type = 'register_photo' AND (status = 'pending' OR status = 'failed')")</ID>
+    <ID>MaxLineLength:RepairSyncQueueDao.kt$RepairSyncQueueDao$@Query("UPDATE repair_sync_queue SET status = 'failed', retry_count = retry_count + 1, error_message = :error, last_attempt_at = :timestamp WHERE id = :id")</ID>
+    <ID>MaxLineLength:RepairUploadManagerTest.kt$InMemoryRepairQueueDao$rows().count { it.repairStageId == stageId &amp;&amp; it.operationType == "register_photo" &amp;&amp; (it.status == "pending" || it.status == "failed") }</ID>
+    <ID>MaxLineLength:SupabaseRepairApi.kt$SupabaseRepairApi$"*,turbine(name,wind_farm_id),defect(type,description,severity,side,distance_from_root,inspection(blade(position,serial_number))),repair(*)"</ID>
+    <ID>MaxLineLength:SyncQueueDao.kt$SyncQueueDao$@Query("SELECT * FROM sync_queue WHERE campaign_id = :campaignId AND status = 'failed' AND retry_count &lt; max_retries ORDER BY created_at ASC")</ID>
+    <ID>MaxLineLength:SyncQueueDao.kt$SyncQueueDao$@Query("UPDATE sync_queue SET status = 'failed', retry_count = retry_count + 1, error_message = :error, last_attempt_at = :timestamp WHERE id = :id")</ID>
+    <ID>MaxLineLength:UploadManagerTest.kt$InMemorySyncQueueDao$override suspend fun clearForCampaign(campaignId: String)</ID>
+    <ID>MayBeConst:BatteryKey.kt$BatteryKey$val KeyChargeRemainingInPercent = "KeyChargeRemainingInPercent"</ID>
+    <ID>MayBeConst:CameraKey.kt$CameraKey$val KeyCameraMode = "KeyCameraMode"</ID>
+    <ID>MayBeConst:CameraKey.kt$CameraKey$val KeyPhotoFileFormat = "KeyPhotoFileFormat"</ID>
+    <ID>MayBeConst:CameraKey.kt$CameraKey$val KeyStartShootPhoto = "KeyStartShootPhoto"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyAircraftLocation3D = "KeyAircraftLocation3D"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyAircraftVelocity = "KeyAircraftVelocity"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyAltitude = "KeyAltitude"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyCompassHeading = "KeyCompassHeading"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyGPSSatelliteCount = "KeyGPSSatelliteCount"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyGoHomeHeight = "KeyGoHomeHeight"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyHomeLocationUsingCurrentAircraftLocation = "KeyHomeLocationUsingCurrentAircraftLocation"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyIsFlying = "KeyIsFlying"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyRTKConnected = "KeyRTKConnected"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyRTKPositioningSolution = "KeyRTKPositioningSolution"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyStartAutoLanding = "KeyStartAutoLanding"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyStartGoHome = "KeyStartGoHome"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyStartTakeoff = "KeyStartTakeoff"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyStopGoHome = "KeyStopGoHome"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyWindDirection = "KeyWindDirection"</ID>
+    <ID>MayBeConst:FlightControllerKey.kt$FlightControllerKey$val KeyWindSpeed = "KeyWindSpeed"</ID>
+    <ID>MayBeConst:GimbalKey.kt$GimbalKey$val KeyGimbalAttitudePitch = "KeyGimbalAttitudePitch"</ID>
+    <ID>MayBeConst:GimbalKey.kt$GimbalKey$val KeyGimbalAttitudeYaw = "KeyGimbalAttitudeYaw"</ID>
+    <ID>MayBeConst:GimbalKey.kt$GimbalKey$val KeyRotateByAngle = "KeyRotateByAngle"</ID>
+    <ID>NestedBlockDepth:SyncWorker.kt$SyncWorker$override suspend fun doWork(): Result</ID>
+    <ID>SpreadOperator:DatabaseModule.kt$DatabaseModule$(*(1..12).toList().toIntArray())</ID>
+    <ID>SpreadOperator:DatabaseModule.kt$DatabaseModule$(*AppMigrations.ALL)</ID>
+    <ID>TooManyFunctions:AppModule.kt$AppModule</ID>
+    <ID>TooManyFunctions:NetworkModule.kt$NetworkModule</ID>
+    <ID>TooManyFunctions:RepairRepository.kt$RepairRepository</ID>
+    <ID>TooManyFunctions:SupabaseRepairApi.kt$SupabaseRepairApi</ID>
+    <ID>TooManyFunctions:SupabaseRestApi.kt$SupabaseRestApi</ID>
+    <ID>UnusedParameter:FlightPlanGenerator.kt$FlightPlanGenerator$bladeAngleDeg: Double</ID>
+    <ID>UnusedPrivateMember:RepairDetailViewModel.kt$RepairDetailViewModel$private fun currentStageHasPhoto(): Boolean</ID>
+    <ID>UnusedPrivateProperty:CaptureScreenController.kt$CaptureScreenController$private val contentRow: View</ID>
+    <ID>UnusedPrivateProperty:CleaningRepositoryImpl.kt$CleaningRepositoryImpl$private val tokenStorage: TokenStorage</ID>
+    <ID>UnusedPrivateProperty:HoistCertRepositoryImpl.kt$HoistCertRepositoryImpl$private val tokenStorage: TokenStorage</ID>
+    <ID>UnusedPrivateProperty:MissionDashboardViewModel.kt$MissionDashboardViewModel$private val droneConnection: DroneConnectionManager</ID>
+    <ID>UnusedPrivateProperty:MissionDashboardViewModel.kt$MissionDashboardViewModel$private val syncQueueDao: SyncQueueDao</ID>
+    <ID>UnusedPrivateProperty:RepairRepositoryImpl.kt$RepairRepositoryImpl$private val tokenStorage: TokenStorage</ID>
+    <ID>UnusedPrivateProperty:UploadManager.kt$UploadManager$private val gson: Gson</ID>
+    <ID>WildcardImport:AppDatabase.kt$import com.coreinsight.drone.data.local.dao.*</ID>
+    <ID>WildcardImport:AppDatabase.kt$import com.coreinsight.drone.data.local.entity.*</ID>
+    <ID>WildcardImport:AppModule.kt$import com.coreinsight.drone.dji.*</ID>
+    <ID>WildcardImport:CampaignListViewModel.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:CampaignListViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:CampaignRepository.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:CampaignRepositoryImpl.kt$import com.coreinsight.drone.data.remote.dto.*</ID>
+    <ID>WildcardImport:CampaignRepositoryImpl.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:CapturedPhotoDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:CleaningCacheDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:CleaningCacheDao.kt$import com.coreinsight.drone.data.local.entity.*</ID>
+    <ID>WildcardImport:CleaningDetailViewModel.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:CleaningDetailViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:CleaningListViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:CleaningRepository.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:CleaningRepositoryImpl.kt$import com.coreinsight.drone.data.local.entity.*</ID>
+    <ID>WildcardImport:CleaningRepositoryImpl.kt$import com.coreinsight.drone.data.remote.dto.*</ID>
+    <ID>WildcardImport:CleaningRepositoryImpl.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:CleaningSyncQueueDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:CleaningSyncWorker.kt$import androidx.work.*</ID>
+    <ID>WildcardImport:CleaningUploadManager.kt$import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:DroneConnectionManager.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:FlightConfigViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:FlightLogDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:FlightPlanGenerator.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:FlightPlanGenerator.kt$import kotlin.math.*</ID>
+    <ID>WildcardImport:GeoUtils.kt$import kotlin.math.*</ID>
+    <ID>WildcardImport:HoistCertCacheDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:HoistCertCacheDao.kt$import com.coreinsight.drone.data.local.entity.*</ID>
+    <ID>WildcardImport:HoistCertDetailViewModel.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:HoistCertDetailViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:HoistCertListViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:HoistCertRepository.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:HoistCertRepositoryImpl.kt$import com.coreinsight.drone.data.local.entity.*</ID>
+    <ID>WildcardImport:HoistCertRepositoryImpl.kt$import com.coreinsight.drone.data.remote.dto.*</ID>
+    <ID>WildcardImport:HoistCertRepositoryImpl.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:HoistCertSyncQueueDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:HoistCertSyncWorker.kt$import androidx.work.*</ID>
+    <ID>WildcardImport:HoistCertUploadManager.kt$import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:KmzGenerator.kt$import java.io.*</ID>
+    <ID>WildcardImport:LoginViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:MissionDashboardViewModel.kt$import com.coreinsight.drone.dji.*</ID>
+    <ID>WildcardImport:MissionDashboardViewModel.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:MissionDashboardViewModel.kt$import com.coreinsight.drone.sync.*</ID>
+    <ID>WildcardImport:MissionDashboardViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:NetworkMonitor.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:PhotoCaptureHandler.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:PhotoRepository.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:PhotoRepositoryImpl.kt$import com.coreinsight.drone.data.remote.dto.*</ID>
+    <ID>WildcardImport:PhotoRepositoryImpl.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:RepairCacheDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:RepairCacheDao.kt$import com.coreinsight.drone.data.local.entity.*</ID>
+    <ID>WildcardImport:RepairCampaignViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:RepairDetailViewModel.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:RepairDetailViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:RepairListViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:RepairRepository.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:RepairRepositoryImpl.kt$import com.coreinsight.drone.data.local.entity.*</ID>
+    <ID>WildcardImport:RepairRepositoryImpl.kt$import com.coreinsight.drone.data.remote.dto.*</ID>
+    <ID>WildcardImport:RepairRepositoryImpl.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:RepairSyncQueueDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:RepairSyncWorker.kt$import androidx.work.*</ID>
+    <ID>WildcardImport:RepairUploadManager.kt$import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:SimulatorMode.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:SimulatorMode.kt$import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:SimulatorMode.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:SupabaseAuthApi.kt$import com.coreinsight.drone.data.remote.dto.*</ID>
+    <ID>WildcardImport:SupabaseAuthApi.kt$import retrofit2.http.*</ID>
+    <ID>WildcardImport:SupabaseCleaningApi.kt$import com.coreinsight.drone.data.remote.dto.*</ID>
+    <ID>WildcardImport:SupabaseCleaningApi.kt$import retrofit2.http.*</ID>
+    <ID>WildcardImport:SupabaseHoistCertApi.kt$import com.coreinsight.drone.data.remote.dto.*</ID>
+    <ID>WildcardImport:SupabaseHoistCertApi.kt$import retrofit2.http.*</ID>
+    <ID>WildcardImport:SupabaseProgressApi.kt$import com.coreinsight.drone.data.remote.dto.*</ID>
+    <ID>WildcardImport:SupabaseRepairApi.kt$import com.coreinsight.drone.data.remote.dto.*</ID>
+    <ID>WildcardImport:SupabaseRepairApi.kt$import retrofit2.http.*</ID>
+    <ID>WildcardImport:SupabaseRestApi.kt$import com.coreinsight.drone.data.remote.dto.*</ID>
+    <ID>WildcardImport:SupabaseRestApi.kt$import retrofit2.http.*</ID>
+    <ID>WildcardImport:SupabaseStorageApi.kt$import retrofit2.http.*</ID>
+    <ID>WildcardImport:SyncQueueDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:SyncWorker.kt$import androidx.work.*</ID>
+    <ID>WildcardImport:UploadManager.kt$import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:UploadManager.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:WaypointMissionManager.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:WindFarmRepository.kt$import com.coreinsight.drone.domain.model.*</ID>
+    <ID>WildcardImport:WindFarmRepositoryImpl.kt$import com.coreinsight.drone.data.remote.dto.*</ID>
+    <ID>WildcardImport:WindFarmRepositoryImpl.kt$import com.coreinsight.drone.domain.model.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

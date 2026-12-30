@@ -7,6 +7,8 @@ plugins {
     id("com.google.dagger.hilt.android")
     id("com.google.devtools.ksp")
     id("com.google.firebase.appdistribution")
+    id("io.gitlab.arturbosch.detekt")
+    id("org.jlleitschuh.gradle.ktlint")
 }
 
 // Lectura segura de config local para Firebase App Distribution.
@@ -157,6 +159,24 @@ android {
     }
 }
 
+// Análisis estático. Los baselines congelan la deuda actual: el CI solo falla con problemas NUEVOS.
+// Para regenerar tras pagar deuda: ./gradlew :app:detektBaseline  y  :app:ktlintGenerateBaseline
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    baseline = rootProject.file("config/detekt/baseline.xml")
+    source.setFrom("src/main/java", "src/test/java")
+    parallel = true
+}
+ktlint {
+    android.set(true)
+    baseline.set(rootProject.file("config/ktlint/baseline.xml"))
+    filter {
+        exclude { it.file.path.contains("/build/") }
+        // Stubs del SDK de DJI (no son código propio)
+        exclude("**/dji/sdk/**", "**/dji/v5/**")
+    }
+}
 // Export Room schemas to version-controlled JSON (app/schemas) so future schema
 // changes can be migrated and validated instead of relying on destructive recreation.
 ksp {
