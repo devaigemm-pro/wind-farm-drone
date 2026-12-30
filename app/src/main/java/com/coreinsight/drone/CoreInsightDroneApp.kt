@@ -9,7 +9,6 @@ import com.coreinsight.drone.dji.SimulatorMode
 import com.coreinsight.drone.sync.CleaningSyncWorker
 import com.coreinsight.drone.sync.HoistCertSyncWorker
 import com.coreinsight.drone.sync.RepairSyncWorker
-import com.coreinsight.drone.sync.SyncPurgeOnUpgrade
 import com.coreinsight.drone.sync.SyncWorker
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -20,7 +19,6 @@ class CoreInsightDroneApp : Application(), Configuration.Provider {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var droneConnectionManager: DroneConnectionManager
-    @Inject lateinit var syncPurgeOnUpgrade: SyncPurgeOnUpgrade
     @Inject lateinit var networkMonitor: com.coreinsight.drone.sync.NetworkMonitor
     @Inject lateinit var authRepository: com.coreinsight.drone.domain.repository.AuthRepository
     private val appScope = kotlinx.coroutines.CoroutineScope(
@@ -41,10 +39,8 @@ class CoreInsightDroneApp : Application(), Configuration.Provider {
             Log.i("CoreInsightDrone", "Running in SIMULATOR mode — no DJI hardware required")
         }
 
-        // On a NEW app version, stop and clear all pending syncs (cancels both
-        // workers + empties both Room queues). Runs once per versionCode.
-        // Must happen BEFORE re-scheduling so the workers come back clean.
-        syncPurgeOnUpgrade.purgeIfUpgraded()
+        // Pending sync queues are NEVER purged on upgrade: they hold field photos not yet
+        // uploaded. WorkManager and the upload managers retry them after an update.
 
         // Schedule periodic background sync (inspection + repair queues)
         SyncWorker.schedulePeriodicSync(this)

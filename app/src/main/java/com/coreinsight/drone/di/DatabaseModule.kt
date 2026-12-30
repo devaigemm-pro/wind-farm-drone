@@ -3,6 +3,7 @@ package com.coreinsight.drone.di
 import android.content.Context
 import androidx.room.Room
 import com.coreinsight.drone.data.local.AppDatabase
+import com.coreinsight.drone.data.local.AppMigrations
 import com.coreinsight.drone.data.local.dao.CapturedPhotoDao
 import com.coreinsight.drone.data.local.dao.FlightLogDao
 import com.coreinsight.drone.data.local.dao.CleaningCacheDao
@@ -31,15 +32,17 @@ object DatabaseModule {
             AppDatabase::class.java,
             AppDatabase.DATABASE_NAME
         )
-            // Schemas are now exported to app/schemas (see build.gradle `room.schemaLocation`).
-            // Destructive fallback is retained ON PURPOSE: there is no exported migration
-            // history for v1..v11, so a hand-written migration could mismatch an existing
-            // device DB and crash on open. The sync queues are already purged on every app
-            // upgrade (SyncPurgeOnUpgrade) and the repair/cache tables are a rebuildable
-            // mirror of Supabase, so destructive recreation is non-destructive in practice.
-            // TODO(migrations): once v12+ ships, add explicit Migration(11,12)… objects here
-            // and drop this fallback so future upgrades preserve any new local-only tables.
-            .fallbackToDestructiveMigration()
+            // Offline sync queues live in this DB (photos captured but not yet uploaded),
+            // so a blanket destructive fallback would lose field data on upgrade.
+            // - v1..v12 have no exported schema history, so they cannot be migrated:
+            //   those (old) installs are recreated.
+            // - From v13 on, every schema change MUST ship an explicit Migration added to
+            //   `addMigrations(...)`; without it Room throws at open and CI/tests catch it
+            //   (schemas are exported to app/schemas).
+            // - Downgrade (dev installing an older build) recreates the DB.
+            .addMigrations(*AppMigrations.ALL)
+            .fallbackToDestructiveMigrationFrom(*(1..12).toList().toIntArray())
+            .fallbackToDestructiveMigrationOnDowngrade()
             .build()
     }
 

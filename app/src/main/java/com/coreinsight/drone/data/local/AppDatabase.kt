@@ -28,8 +28,8 @@ import com.coreinsight.drone.data.local.entity.*
     ],
     // v13: added the hoist-certification module tables (hoist_sync_queue + cached_hoist*).
     // Room validates the schema HASH, so this bump is MANDATORY in the same change
-    // as the new @Entity classes (uses fallbackToDestructiveMigration → the local
-    // cache/queue is recreated clean; it's a rebuildable mirror of Supabase).
+    // as the new @Entity classes. From v13 on, changes need an explicit Migration in
+    // AppMigrations (the sync queues hold un-uploaded photos and must be preserved).
     version = 13,
     exportSchema = true
 )
