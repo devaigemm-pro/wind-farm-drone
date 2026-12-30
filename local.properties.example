@@ -20,3 +20,9 @@ firebaseAppId=your_firebase_app_id_here
 # IMPORTANT: store this file OUTSIDE the repository (e.g. ~/.secrets/) and never commit it.
 # If it was ever committed, rotate the key in the Firebase console.
 firebaseServiceCredentialsFile=/Users/YOUR_USER/.secrets/your-firebase-adminsdk.json
+
+# ─── Ambiente LOCAL (flavor "local") ────────────────────────────────
+# Supabase local (supabase start). El celular debe estar en la misma WiFi que el Mac,
+# o conectado por USB con `adb reverse tcp:54331 tcp:54331` y URL http://127.0.0.1:54331
+localSupabaseUrl=http://192.168.x.x:54331
+localSupabaseAnonKey=your_local_anon_key

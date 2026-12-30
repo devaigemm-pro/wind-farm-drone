@@ -21,6 +21,27 @@ val firebaseServiceCredentialsFileValue: String =
     (localProps.getProperty("firebaseServiceCredentialsFile")
         ?: project.findProperty("firebaseServiceCredentialsFile") as? String).orEmpty()
 
+val localSupabaseUrl: String =
+    localProps.getProperty("localSupabaseUrl") ?: "http://192.168.0.1:54331"
+val localSupabaseAnonKey: String =
+    localProps.getProperty("localSupabaseAnonKey") ?: "REPLACE_WITH_LOCAL_ANON_KEY"
+// Auto-incrementing build number for Firebase App Distribution (so testers can tell builds apart).
+val versionPropsFile = file("version.properties")
+val versionProps = Properties().apply {
+    if (versionPropsFile.exists()) versionPropsFile.inputStream().use { load(it) }
+}
+val buildNumber: Int = (versionProps.getProperty("VERSION_BUILD") ?: "0").toInt()
+// Solo incrementar la versión cuando se va a SUBIR a Firebase (deploy real),
+// no en un assembleRelease suelto de verificación. Así el número sube de 1 en 1 por deploy.
+val isFirebaseUpload = gradle.startParameter.taskNames.any {
+    it.contains("appDistributionUpload", ignoreCase = true)
+}
+val nextBuildNumber: Int = if (isFirebaseUpload) buildNumber + 1 else buildNumber
+if (isFirebaseUpload) {
+    versionProps.setProperty("VERSION_BUILD", nextBuildNumber.toString())
+    versionPropsFile.outputStream().use { versionProps.store(it, "Auto-incremented build number") }
+}
+
 android {
     namespace = "com.coreinsight.drone"
     compileSdk = 34
@@ -29,12 +50,9 @@ android {
         applicationId = "com.coreinsight.drone"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = if (nextBuildNumber > 0) nextBuildNumber else 1
+        versionName = "1.0.${if (nextBuildNumber > 0) nextBuildNumber else 0}"
 
-        // Supabase configuration
-        buildConfigField("String", "SUPABASE_URL", "\"https://esphlzrzwmzeozjmyvqm.supabase.co\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\"sb_publishable_zzmHc3HfGDfl6cAvgYbO2Q_575YjS0v\"")
         buildConfigField("String", "STORAGE_BUCKET", "\"inspection-photos\"")
 
         // DJI API Key placeholder (set real key in local.properties)
@@ -47,9 +65,27 @@ android {
         }
     }
 
+    // Ambientes: prod (Supabase producción, se libera a Firebase) / local (Supabase local, validación).
+    flavorDimensions += "env"
+    productFlavors {
+        create("prod") {
+            dimension = "env"
+            buildConfigField("String", "SUPABASE_URL", "\"https://esphlzrzwmzeozjmyvqm.supabase.co\"")
+            buildConfigField("String", "SUPABASE_ANON_KEY", "\"sb_publishable_zzmHc3HfGDfl6cAvgYbO2Q_575YjS0v\"")
+        }
+        create("local") {
+            dimension = "env"
+            applicationIdSuffix = ".local"
+            versionNameSuffix = "-local"
+            // URL/key del Supabase local: ver ENVIRONMENTS.md. Se leen de local.properties.
+            buildConfigField("String", "SUPABASE_URL", "\"$localSupabaseUrl\"")
+            buildConfigField("String", "SUPABASE_ANON_KEY", "\"$localSupabaseAnonKey\"")
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
+            signingConfig = signingConfigs.getByName("debug")   // firma con debug keystore → apto para Firebase App Distribution
             buildConfigField("Boolean", "SIMULATOR_MODE", "false")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

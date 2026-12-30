@@ -82,18 +82,18 @@ The app runs on the DJI RC Pro Enterprise which runs Android. Install options:
 ### Option A: ADB Install
 ```bash
 adb connect <controller_ip>:5555
-adb install app/build/outputs/apk/debug/app-debug.apk
+adb install app/build/outputs/apk/prod/debug/app-prod-debug.apk
 ```
 
 ### Option B: USB Install
 Connect the controller via USB-C and:
 ```bash
-adb install app/build/outputs/apk/debug/app-debug.apk
+adb install app/build/outputs/apk/prod/debug/app-prod-debug.apk
 ```
 
 ### Option C: Release Build
 ```bash
-./gradlew assembleRelease
+./gradlew assembleProdRelease   # (flavor local: assembleLocalRelease, ver ENVIRONMENTS.md)
 ```
 Sign with your keystore and distribute via MDM or sideload.
 

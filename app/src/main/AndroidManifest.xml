@@ -74,6 +74,12 @@
         </activity>
 
         <activity
+            android:name=".ui.home.HomeActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/Theme.CoreInsightDrone" />
+        <activity
             android:name=".ui.main.MainActivity"
             android:exported="false"
             android:screenOrientation="landscape"
@@ -82,6 +88,27 @@
 
         <activity
             android:name=".ui.repair.RepairActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/Theme.CoreInsightDrone" />
+
+        <activity
+            android:name=".ui.progress.CampaignProgressActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/Theme.CoreInsightDrone" />
+
+        <activity
+            android:name=".ui.cleaning.CleaningActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/Theme.CoreInsightDrone" />
+
+        <activity
+            android:name=".ui.hoist.HoistCertActivity"
             android:exported="false"
             android:screenOrientation="unspecified"
             android:configChanges="orientation|screenSize|keyboardHidden"
