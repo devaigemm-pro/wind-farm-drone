@@ -1,5 +1,7 @@
 package com.coreinsight.drone.sync
 
+import com.coreinsight.drone.di.IoDispatcher
+
 import android.content.Context
 import com.coreinsight.drone.data.local.dao.CleaningSyncQueueDao
 import com.coreinsight.drone.data.local.entity.CleaningSyncQueueEntity
@@ -29,7 +31,8 @@ class CleaningUploadManager @Inject constructor(
     private val queueDao: CleaningSyncQueueDao,
     private val cleaningRepository: CleaningRepository,
     private val networkMonitor: NetworkMonitor,
-    @ApplicationContext private val appContext: Context
+    @ApplicationContext private val appContext: Context,
+    @IoDispatcher ioDispatcher: CoroutineDispatcher
 ) {
 
     private val _state = MutableStateFlow(UploadState.IDLE)
@@ -42,7 +45,7 @@ class CleaningUploadManager @Inject constructor(
     fun pendingPhotoCountFlow(): Flow<Int> = queueDao.getPendingPhotoCountFlow()
 
     private var job: Job? = null
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(ioDispatcher + SupervisorJob())
 
     /** One-shot wake-up for a drain that is sleeping (retry backoff / probe wait). See [forceSync]. */
     private val kick = Channel<Unit>(Channel.CONFLATED)

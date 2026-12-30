@@ -1,5 +1,7 @@
 package com.coreinsight.drone.sync
 
+import com.coreinsight.drone.di.IoDispatcher
+
 import com.coreinsight.drone.data.local.dao.CapturedPhotoDao
 import com.coreinsight.drone.data.local.dao.SyncQueueDao
 import com.coreinsight.drone.data.local.entity.SyncQueueEntity
@@ -27,7 +29,8 @@ class UploadManager @Inject constructor(
     private val capturedPhotoDao: CapturedPhotoDao,
     private val photoRepository: PhotoRepository,
     private val networkMonitor: NetworkMonitor,
-    private val gson: Gson
+    private val gson: Gson,
+    @IoDispatcher ioDispatcher: CoroutineDispatcher
 ) {
 
     private val _uploadState = MutableStateFlow(UploadState.IDLE)
@@ -52,7 +55,7 @@ class UploadManager @Inject constructor(
     fun failedPhotosFlow(campaignId: String): Flow<Int> = syncQueueDao.getFailedPhotosFlow(campaignId)
 
     private var uploadJob: Job? = null
-    private val uploadScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val uploadScope = CoroutineScope(ioDispatcher + SupervisorJob())
 
     /**
      * Start processing the upload queue for a specific campaign.

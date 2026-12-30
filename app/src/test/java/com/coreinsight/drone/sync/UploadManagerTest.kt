@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -26,8 +28,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Behavior of the offline upload queue (field photos). These tests use real time because
- * UploadManager owns its Dispatchers.IO scope (see audit item #9: inject dispatchers).
+ * Behavior of the offline upload queue (field photos). The manager's IO dispatcher is injected,
+ * so backoff/throttle delays run on virtual time (the whole class runs in milliseconds).
  */
 class UploadManagerTest {
 
@@ -35,6 +37,7 @@ class UploadManagerTest {
     private lateinit var photoRepository: PhotoRepository
     private lateinit var networkMonitor: NetworkMonitor
     private lateinit var manager: UploadManager
+    private val scheduler = TestCoroutineScheduler()
     private lateinit var photoFile: File
     private lateinit var thumbFile: File
 
@@ -51,7 +54,8 @@ class UploadManagerTest {
             capturedPhotoDao = mockk<CapturedPhotoDao>(relaxed = true),
             photoRepository = photoRepository,
             networkMonitor = networkMonitor,
-            gson = Gson()
+            gson = Gson(),
+            ioDispatcher = StandardTestDispatcher(scheduler)
         )
     }
 
@@ -72,13 +76,13 @@ class UploadManagerTest {
         )
 
     @Test
-    fun `uploads file and thumbnail before registering the photo, then completes the queue`() = runBlocking {
+    fun `uploads file and thumbnail before registering the photo, then completes the queue`() = runTest(scheduler) {
         coEvery { photoRepository.uploadPhoto(any(), any()) } returns Result.success("url")
         coEvery { photoRepository.uploadThumbnail(any(), any()) } returns Result.success("url")
         coEvery { photoRepository.registerPhoto(any()) } returns Result.success(mockk<InspectionPhoto>(relaxed = true))
 
         enqueue()
-        withTimeout(20_000) { manager.uploadState.first { it == UploadState.COMPLETED } }
+        withTimeout(120_000) { manager.uploadState.first { it == UploadState.COMPLETED } }
 
         assertEquals(listOf("completed"), dao.rows().map { it.status }.distinct())
         assertEquals(3, dao.rows().size)
@@ -90,7 +94,7 @@ class UploadManagerTest {
     }
 
     @Test
-    fun `does not register the photo until the file upload succeeds (retries after failure)`() = runBlocking {
+    fun `does not register the photo until the file upload succeeds (retries after failure)`() = runTest(scheduler) {
         var attempts = 0
         coEvery { photoRepository.uploadPhoto(any(), any()) } answers {
             attempts++
@@ -100,7 +104,7 @@ class UploadManagerTest {
         coEvery { photoRepository.registerPhoto(any()) } returns Result.success(mockk<InspectionPhoto>(relaxed = true))
 
         enqueue()
-        withTimeout(30_000) { manager.uploadState.first { it == UploadState.COMPLETED } }
+        withTimeout(120_000) { manager.uploadState.first { it == UploadState.COMPLETED } }
 
         assertEquals(2, attempts)
         assertTrue(dao.rows().all { it.status == "completed" })
@@ -112,13 +116,13 @@ class UploadManagerTest {
     }
 
     @Test
-    fun `never registers a photo whose local file is missing`() = runBlocking {
+    fun `never registers a photo whose local file is missing`() = runTest(scheduler) {
         coEvery { photoRepository.uploadPhoto(any(), any()) } returns Result.success("url")
         coEvery { photoRepository.uploadThumbnail(any(), any()) } returns Result.success("url")
         coEvery { photoRepository.registerPhoto(any()) } returns Result.success(mockk<InspectionPhoto>(relaxed = true))
 
         enqueue(localPath = "/definitely/missing/photo.jpg")
-        withTimeout(60_000) {
+        withTimeout(120_000) {
             manager.uploadState.first { it == UploadState.ERROR || it == UploadState.COMPLETED }
         }
 
