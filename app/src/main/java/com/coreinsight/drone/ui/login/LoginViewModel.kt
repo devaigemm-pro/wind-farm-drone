@@ -11,7 +11,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val networkMonitor: com.coreinsight.drone.sync.NetworkMonitor
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -26,12 +27,18 @@ class LoginViewModel @Inject constructor(
 
     private fun checkExistingSession() {
         viewModelScope.launch {
+            // Token válido → auto-login normal.
             if (authRepository.isLoggedIn()) {
-                val session = authRepository.getCurrentSession()
-                if (session != null) {
-                    _loginEvent.emit(destinationFor(session))
-                }
+                authRepository.getCurrentSession()?.let { _loginEvent.emit(destinationFor(it)) }
+                return@launch
             }
+            // Sin sesión guardada → pantalla de login.
+            if (authRepository.getOfflineSession() == null) return@launch
+            // Token vencido (dura 1 h) con señal → renovarlo en vez de pedir login.
+            // Si falla por red/servidor la sesión se conserva y se entra igual; solo si el
+            // servidor RECHAZA el refresh token (400/401/403) se borra y queda en el login.
+            if (networkMonitor.isOnlineNow()) authRepository.refreshToken()
+            authRepository.getOfflineSession()?.let { _loginEvent.emit(destinationFor(it)) }
         }
     }
 
@@ -53,6 +60,12 @@ class LoginViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
 
+            // Sin red: validar contra la credencial del último login online en este equipo.
+            if (!networkMonitor.isOnlineNow()) {
+                loginOfflineOrFail(email, password)
+                return@launch
+            }
+
             val result = authRepository.login(email, password)
 
             result.fold(
@@ -61,17 +74,44 @@ class LoginViewModel @Inject constructor(
                     _loginEvent.emit(destinationFor(session))
                 },
                 onFailure = { error ->
+                    // Señal débil (red "conectada" pero sin respuesta): si es el mismo usuario
+                    // que ya entró antes, usar la sesión guardada en vez de bloquearlo.
+                    if (error is java.io.IOException) {
+                        loginOfflineOrFail(email, password)
+                        return@fold
+                    }
                     val errorMessage = when {
                         error.message?.contains("role") == true ->
                             "Solo inspectores y administradores pueden acceder"
                         error.message?.contains("Invalid") == true ||
                             error.message?.contains("401") == true ->
                             "Email o contraseña incorrectos"
+                        error is java.net.UnknownHostException ||
+                            error is java.net.ConnectException ||
+                            error is java.net.SocketTimeoutException ||
+                            error.message?.contains("Unable to resolve host", ignoreCase = true) == true ->
+                            "Sin conexión. Verifica tu red o inicia sesión offline si ya has entrado antes."
                         else -> error.message ?: "Error de autenticación"
                     }
                     _uiState.update { it.copy(isLoading = false, error = errorMessage) }
                 }
             )
+        }
+    }
+
+    private suspend fun loginOfflineOrFail(email: String, password: String) {
+        val offline = authRepository.loginOffline(email, password)
+        if (offline != null) {
+            _uiState.update { it.copy(isLoading = false, error = null) }
+            _loginEvent.emit(destinationFor(offline))
+        } else {
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    error = "Sin conexión. Para entrar sin red debes haber iniciado sesión con " +
+                        "internet al menos una vez en este equipo con este email y contraseña."
+                )
+            }
         }
     }
 

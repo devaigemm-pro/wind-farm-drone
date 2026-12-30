@@ -10,6 +10,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.Route
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Provider
@@ -51,19 +52,32 @@ class TokenAuthenticator @Inject constructor(
         }
 
         val refreshToken = tokenStorage.refreshToken ?: return null
-        val newAccessToken = refresh(refreshToken) ?: run {
-            // Refresh failed → session is dead; clear it so the app can route to login.
-            tokenStorage.clear()
-            return null
-        }
+        return when (val result = refresh(refreshToken)) {
+            is RefreshOutcome.Success ->
+                response.request.newBuilder()
+                    .header("Authorization", "Bearer ${result.accessToken}")
+                    .build()
 
-        return response.request.newBuilder()
-            .header("Authorization", "Bearer $newAccessToken")
-            .build()
+            // The server explicitly rejected the refresh token → the session is truly
+            // dead. Clear it so the app routes to login.
+            is RefreshOutcome.InvalidToken -> {
+                tokenStorage.clear()
+                null
+            }
+
+            // Could not reach / complete the refresh (weak signal, timeout, DNS, etc.)
+            // or an unexpected error. This is NOT a proof that the session is invalid,
+            // so we PRESERVE it for offline mode and just stop retrying this request.
+            is RefreshOutcome.NetworkError -> null
+        }
     }
 
-    /** Blocking refresh against Supabase auth. Returns the new access token or null. */
-    private fun refresh(refreshToken: String): String? {
+    /**
+     * Blocking refresh against Supabase auth. Distinguishes three outcomes so the
+     * caller can preserve the session on transient/network failures and only clear
+     * it when the server actually rejects the refresh token.
+     */
+    private fun refresh(refreshToken: String): RefreshOutcome {
         return try {
             val url = BuildConfig.SUPABASE_URL.trimEnd('/') +
                 "/auth/v1/token?grant_type=refresh_token"
@@ -76,17 +90,26 @@ class TokenAuthenticator @Inject constructor(
                 .build()
 
             refreshClient.get().newCall(request).execute().use { resp ->
-                if (!resp.isSuccessful) return null
+                // Server responded but rejected the refresh token (e.g. 400/401).
+                // Only 400/401/403 prove the refresh token is dead. 5xx/429 etc. are
+                // transient server problems → keep the session.
+                if (resp.code in REJECTED_CODES) return RefreshOutcome.InvalidToken
+                if (!resp.isSuccessful) return RefreshOutcome.NetworkError
                 val parsed = gson.fromJson(resp.body?.string(), RefreshResult::class.java)
-                    ?: return null
-                if (parsed.accessToken.isNullOrBlank()) return null
+                    ?: return RefreshOutcome.InvalidToken
+                if (parsed.accessToken.isNullOrBlank()) return RefreshOutcome.InvalidToken
                 tokenStorage.accessToken = parsed.accessToken
                 parsed.refreshToken?.let { tokenStorage.refreshToken = it }
                 parsed.expiresAt?.let { tokenStorage.expiresAt = it }
-                parsed.accessToken
+                RefreshOutcome.Success(parsed.accessToken)
             }
+        } catch (_: IOException) {
+            // Transport failure (SocketTimeoutException, UnknownHostException,
+            // ConnectException, ...) → inconclusive, keep the session.
+            RefreshOutcome.NetworkError
         } catch (_: Exception) {
-            null
+            // Any other unexpected error: do NOT destroy the session on a hunch.
+            RefreshOutcome.NetworkError
         }
     }
 
@@ -98,6 +121,19 @@ class TokenAuthenticator @Inject constructor(
             prior = prior.priorResponse
         }
         return count
+    }
+
+    private companion object {
+        val REJECTED_CODES = setOf(400, 401, 403)
+    }
+    /** Three-state outcome of a token refresh attempt. */
+    private sealed interface RefreshOutcome {
+        /** Server issued a new access token. */
+        data class Success(val accessToken: String) : RefreshOutcome
+        /** Server responded but rejected the refresh token → session is dead. */
+        data object InvalidToken : RefreshOutcome
+        /** Refresh could not complete (network/transport/unexpected) → session preserved. */
+        data object NetworkError : RefreshOutcome
     }
 
     private data class RefreshResult(

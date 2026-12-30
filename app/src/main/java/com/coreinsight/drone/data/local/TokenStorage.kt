@@ -60,6 +60,9 @@ class TokenStorage @Inject constructor(
         return token != null && System.currentTimeMillis() / 1000 < expires
     }
 
+    /** True si hay una sesión guardada de un login previo (token + usuario), sin importar expiración. */
+    fun hasStoredSession(): Boolean = accessToken != null && userId != null
+
     fun getBearerToken(): String? = accessToken?.let { "Bearer $it" }
 
     companion object {

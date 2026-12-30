@@ -9,7 +9,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.coreinsight.drone.databinding.ActivityLoginBinding
-import com.coreinsight.drone.ui.main.MainActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -64,12 +63,12 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun navigateToMain() {
-        startActivity(Intent(this, MainActivity::class.java))
+        startActivity(Intent(this, com.coreinsight.drone.ui.home.HomeActivity::class.java))
         finish()
     }
 
     private fun navigateToRepair() {
-        startActivity(Intent(this, com.coreinsight.drone.ui.repair.RepairActivity::class.java))
+        startActivity(Intent(this, com.coreinsight.drone.ui.home.HomeActivity::class.java))
         finish()
     }
 }
