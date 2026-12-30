@@ -1,5 +1,7 @@
 package com.coreinsight.drone.cleaning
 
+import com.coreinsight.drone.domain.util.suspendRunCatching
+
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
@@ -44,7 +46,7 @@ class CleaningPhotoCapture @Inject constructor(
         zoneCode: String,
         captureOrder: Int
     ): Result<String> = withContext(Dispatchers.IO) {
-        runCatching {
+        suspendRunCatching {
             val (photoFile, thumbFile, filename, capturedAt) = newPhotoTarget(campaignId, zoneCode, captureOrder)
 
             if (photoFile.exists()) photoFile.delete()
@@ -68,7 +70,7 @@ class CleaningPhotoCapture @Inject constructor(
         zoneCode: String,
         captureOrder: Int
     ): Result<String> = withContext(Dispatchers.IO) {
-        runCatching {
+        suspendRunCatching {
             val (photoFile, thumbFile, filename, capturedAt) = newPhotoTarget(campaignId, zoneCode, captureOrder)
 
             if (photoFile.exists()) photoFile.delete()

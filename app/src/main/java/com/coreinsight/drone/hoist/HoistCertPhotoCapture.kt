@@ -1,5 +1,7 @@
 package com.coreinsight.drone.hoist
 
+import com.coreinsight.drone.domain.util.suspendRunCatching
+
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
@@ -40,7 +42,7 @@ class HoistCertPhotoCapture @Inject constructor(
         itemCode: String,
         captureOrder: Int
     ): Result<String> = withContext(Dispatchers.IO) {
-        runCatching {
+        suspendRunCatching {
             val (photoFile, thumbFile, filename, capturedAt) = newPhotoTarget(campaignId, itemCode, captureOrder)
 
             if (photoFile.exists()) photoFile.delete()
@@ -61,7 +63,7 @@ class HoistCertPhotoCapture @Inject constructor(
         itemCode: String,
         captureOrder: Int
     ): Result<String> = withContext(Dispatchers.IO) {
-        runCatching {
+        suspendRunCatching {
             val (photoFile, thumbFile, filename, capturedAt) = newPhotoTarget(campaignId, itemCode, captureOrder)
 
             if (photoFile.exists()) photoFile.delete()

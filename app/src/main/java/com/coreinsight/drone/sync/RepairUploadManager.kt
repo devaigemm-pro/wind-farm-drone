@@ -236,10 +236,12 @@ class RepairUploadManager @Inject constructor(
 
         val result = when (item.operationType) {
             "upload_photo" -> repairRepository.uploadRepairPhoto(
-                item.localFilePath!!, item.storagePath!!
+                requireNotNull(item.localFilePath) { "upload_photo sin localFilePath (id=${item.id})" },
+                requireNotNull(item.storagePath) { "upload_photo sin storagePath (id=${item.id})" }
             ).map { }
             "upload_thumbnail" -> repairRepository.uploadRepairPhoto(
-                item.thumbnailLocalPath!!, item.thumbnailStoragePath!!
+                requireNotNull(item.thumbnailLocalPath) { "upload_thumbnail sin thumbnailLocalPath (id=${item.id})" },
+                requireNotNull(item.thumbnailStoragePath) { "upload_thumbnail sin thumbnailStoragePath (id=${item.id})" }
             ).map { }
             "register_photo" -> repairRepository.registerStagePhoto(
                 repairId = item.repairId,

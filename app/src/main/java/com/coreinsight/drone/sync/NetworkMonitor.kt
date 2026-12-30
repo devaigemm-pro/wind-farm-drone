@@ -76,7 +76,7 @@ class NetworkMonitor @Inject constructor(
             .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
             .build()
 
-        networkCallback = object : ConnectivityManager.NetworkCallback() {
+        val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 // Don't flip online here — wait for VALIDATED via onCapabilitiesChanged.
                 // (onAvailable alone caused isOnline to bounce true→false→true.)
@@ -98,7 +98,8 @@ class NetworkMonitor @Inject constructor(
             }
         }
 
-        connectivityManager.registerNetworkCallback(request, networkCallback!!)
+        networkCallback = callback
+        connectivityManager.registerNetworkCallback(request, callback)
         recomputeOnline()
     }
 

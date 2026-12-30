@@ -1,5 +1,7 @@
 package com.coreinsight.drone.repair
 
+import com.coreinsight.drone.domain.util.suspendRunCatching
+
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
@@ -45,7 +47,7 @@ class RepairPhotoCapture @Inject constructor(
         stageCode: String,
         captureOrder: Int
     ): Result<String> = withContext(Dispatchers.IO) {
-        runCatching {
+        suspendRunCatching {
             val (photoFile, thumbFile, filename, capturedAt) = newPhotoTarget(repairId, stageCode, captureOrder)
 
             if (photoFile.exists()) photoFile.delete()
@@ -71,7 +73,7 @@ class RepairPhotoCapture @Inject constructor(
         stageCode: String,
         captureOrder: Int
     ): Result<String> = withContext(Dispatchers.IO) {
-        runCatching {
+        suspendRunCatching {
             val (photoFile, thumbFile, filename, capturedAt) = newPhotoTarget(repairId, stageCode, captureOrder)
 
             if (photoFile.exists()) photoFile.delete()

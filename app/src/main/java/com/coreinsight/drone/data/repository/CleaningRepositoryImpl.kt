@@ -1,5 +1,6 @@
 package com.coreinsight.drone.data.repository
 
+import com.coreinsight.drone.domain.util.suspendRunCatching
 import com.coreinsight.drone.data.local.TokenStorage
 import com.coreinsight.drone.data.local.dao.CleaningCacheDao
 import com.coreinsight.drone.data.local.entity.*
@@ -27,7 +28,7 @@ class CleaningRepositoryImpl @Inject constructor(
     private val networkMonitor: com.coreinsight.drone.sync.NetworkMonitor
 ) : CleaningRepository {
 
-    override suspend fun getCleaningCampaigns(): Result<List<CleaningCampaign>> = runCatching {
+    override suspend fun getCleaningCampaigns(): Result<List<CleaningCampaign>> = suspendRunCatching {
         // Cache-first (offline navigation): try the network, cache on success, and
         // fall back to the local cache when there's no signal.
         try {
@@ -41,7 +42,7 @@ class CleaningRepositoryImpl @Inject constructor(
                     .filter { it.status != "cleaning_done" }
                     .map { c ->
                         async {
-                            val photos = runCatching {
+                            val photos = suspendRunCatching {
                                 api.getCleaningPhotoZoneCodes("eq.${c.id}").body().orEmpty().size
                             }.getOrDefault(0)
                             CleaningCampaign(
@@ -69,19 +70,19 @@ class CleaningRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getCleaning(campaignId: String): Result<Cleaning> = runCatching {
+    override suspend fun getCleaning(campaignId: String): Result<Cleaning> = suspendRunCatching {
         // Offline short-circuit: serve the cache instantly instead of blocking on a timeout.
         if (!networkMonitor.isOnlineNow()) {
             val cached = cacheDao.getCleaning(campaignId)
                 ?: throw java.io.IOException("Sin conexión y sin datos en caché para esta limpieza.")
-            return@runCatching buildCleaningFromCache(cached)
+            return@suspendRunCatching buildCleaningFromCache(cached)
         }
         try {
             val campaignDto = api.getCampaignById("eq.$campaignId").body()?.firstOrNull()
                 ?: error("Cleaning campaign not found")
 
             // Single call for all photo zone codes → counts per zone in memory.
-            val countsByZone: Map<String, Int> = runCatching {
+            val countsByZone: Map<String, Int> = suspendRunCatching {
                 api.getCleaningPhotoZoneCodes("eq.$campaignId").body().orEmpty()
                     .mapNotNull { it.zoneCode }
                     .groupingBy { it }.eachCount()
@@ -143,7 +144,7 @@ class CleaningRepositoryImpl @Inject constructor(
         captureOrder: Int,
         capturedAt: String?,
         metadata: Map<String, Any?>?
-    ): Result<Unit> = runCatching {
+    ): Result<Unit> = suspendRunCatching {
         val resp = api.registerCleaningPhoto(
             RegisterCleaningPhotoRequest(
                 campaignId = campaignId,
@@ -165,9 +166,9 @@ class CleaningRepositoryImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun markInProgress(campaignId: String): Result<Unit> = runCatching {
+    override suspend fun markInProgress(campaignId: String): Result<Unit> = suspendRunCatching {
         // Best-effort / idempotent: only promote open → in_progress. Skip offline.
-        if (!networkMonitor.isOnlineNow()) return@runCatching Unit
+        if (!networkMonitor.isOnlineNow()) return@suspendRunCatching Unit
         val current = api.getCampaignById("eq.$campaignId").body()?.firstOrNull()?.status
         if (current == "cleaning_open") {
             api.setCampaignStatus(SetCampaignStatusRequest(campaignId, "cleaning_in_progress"))
@@ -175,7 +176,7 @@ class CleaningRepositoryImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun finalizeCleaning(campaignId: String): Result<Unit> = runCatching {
+    override suspend fun finalizeCleaning(campaignId: String): Result<Unit> = suspendRunCatching {
         val resp = api.setCampaignStatus(SetCampaignStatusRequest(campaignId, "cleaning_done"))
         if (!resp.isSuccessful) {
             val code = resp.code()
@@ -185,7 +186,7 @@ class CleaningRepositoryImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun uploadCleaningPhoto(filePath: String, storagePath: String): Result<String> = runCatching {
+    override suspend fun uploadCleaningPhoto(filePath: String, storagePath: String): Result<String> = suspendRunCatching {
         val file = File(filePath)
         if (!file.exists()) error("File not found: $filePath")
         val body = file.asRequestBody("image/jpeg".toMediaType())
@@ -208,10 +209,10 @@ class CleaningRepositoryImpl @Inject constructor(
         "$BUCKET/$storagePath"
     }
 
-    override suspend fun getZonePhotos(campaignId: String, zoneCode: String): Result<List<CleaningPhoto>> = runCatching {
+    override suspend fun getZonePhotos(campaignId: String, zoneCode: String): Result<List<CleaningPhoto>> = suspendRunCatching {
         // Offline: there is no remote gallery to fetch. Local optimistic photos are
         // handled by the ViewModel, so return empty instead of blocking on the network.
-        if (!networkMonitor.isOnlineNow()) return@runCatching emptyList()
+        if (!networkMonitor.isOnlineNow()) return@suspendRunCatching emptyList()
         val resp = api.getCleaningPhotos("eq.$campaignId", "eq.$zoneCode")
         if (!resp.isSuccessful) error("Failed to load zone photos: ${resp.code()}")
         resp.body().orEmpty()
@@ -228,7 +229,7 @@ class CleaningRepositoryImpl @Inject constructor(
             }
     }
 
-    override suspend fun deleteZonePhoto(photoId: String): Result<Unit> = runCatching {
+    override suspend fun deleteZonePhoto(photoId: String): Result<Unit> = suspendRunCatching {
         val resp = api.deleteCleaningPhoto("eq.$photoId")
         if (!resp.isSuccessful) error("Failed to delete photo: ${resp.code()}")
         Unit

@@ -26,7 +26,7 @@ object ProgressRules {
     /** Zona hecha = ≥1 foto; doneAt = la foto más antigua. */
     fun cleaningUnit(photos: List<PhotoRow>): UnitItems {
         val byZone = photos.filter { it.at != null }.groupBy { it.code }
-        val done = CLEANING_ZONES.mapNotNull { zone -> byZone[zone]?.minOf { it.at!! } }
+        val done = CLEANING_ZONES.mapNotNull { zone -> byZone[zone]?.mapNotNull { it.at }?.minOrNull() }
         return UnitItems(CLEANING_ZONES.size, done)
     }
 
@@ -66,28 +66,28 @@ object ProgressRules {
 
         // photo → ≥1 foto; doneAt = la más antigua
         val photosByCode = photos.filter { it.at != null }.groupBy { it.code }
-        HOIST_PHOTO_ITEMS.forEach { code -> photosByCode[code]?.minOf { it.at!! }?.let(done::add) }
+        HOIST_PHOTO_ITEMS.forEach { code -> photosByCode[code]?.mapNotNull { it.at }?.minOrNull()?.let(done::add) }
 
         val itemsByCode = items.groupBy { it.code }
         // check → passed no es null (cumple o no)
         HOIST_CHECK_ITEMS.forEach { code ->
             itemsByCode[code]
                 ?.filter { it.passed != null && it.createdAt != null }
-                ?.minOfOrNull { it.createdAt!! }
+                ?.mapNotNull { it.createdAt }?.minOrNull()
                 ?.let(done::add)
         }
         // measurement → measurement_value no vacío
         HOIST_OTHER_MEASUREMENTS.forEach { code ->
             itemsByCode[code]
                 ?.filter { it.hasMeasurement && it.createdAt != null }
-                ?.minOfOrNull { it.createdAt!! }
+                ?.mapNotNull { it.createdAt }?.minOrNull()
                 ?.let(done::add)
         }
         // freno: cualquiera de los dos alternativos; doneAt = el más antiguo
         HOIST_BRAKE_ITEMS
             .flatMap { code -> itemsByCode[code].orEmpty() }
             .filter { it.hasMeasurement && it.createdAt != null }
-            .minOfOrNull { it.createdAt!! }
+            .mapNotNull { it.createdAt }.minOrNull()
             ?.let(done::add)
 
         return UnitItems(HOIST_TOTAL_ITEMS, done)

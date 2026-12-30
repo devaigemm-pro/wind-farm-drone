@@ -1,5 +1,6 @@
 package com.coreinsight.drone.ui.cleaning
 
+import com.coreinsight.drone.domain.util.suspendRunCatching
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -211,7 +212,7 @@ class CleaningDetailViewModel @Inject constructor(
             op(nextOrder).fold(
                 onSuccess = { localPath ->
                     // First capture promotes the campaign open → in_progress (best-effort).
-                    runCatching { cleaningRepository.markInProgress(campaignId) }
+                    suspendRunCatching { cleaningRepository.markInProgress(campaignId) }
                     _uiState.update { st ->
                         val cleaning = st.cleaning ?: return@update st.copy(isCapturing = false)
                         val updated = cleaning.zones.map {
@@ -259,7 +260,7 @@ class CleaningDetailViewModel @Inject constructor(
             _uiState.update { it.copy(isFinalizing = true) }
             // Offline-first finalize: the op runs only after every photo of the campaign
             // has synced (CleaningUploadManager.processItem → getUnsyncedPhotoOpsForCampaign).
-            runCatching { cleaningUploadManager.enqueueFinalize(campaignId) }
+            suspendRunCatching { cleaningUploadManager.enqueueFinalize(campaignId) }
             val online = networkMonitor.isOnline.value
             _uiState.update {
                 it.copy(

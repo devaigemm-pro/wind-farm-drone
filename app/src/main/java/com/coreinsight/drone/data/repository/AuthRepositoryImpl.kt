@@ -92,6 +92,8 @@ class AuthRepositoryImpl @Inject constructor(
             )
 
             Result.success(session)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -141,6 +143,8 @@ class AuthRepositoryImpl @Inject constructor(
             // Network/transport failure (weak signal, timeout, DNS). This is NOT proof
             // that the session is invalid, so PRESERVE it for offline mode.
             Result.failure(e)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Unexpected error during refresh: also do not destroy the session on a hunch.
             Result.failure(e)
@@ -176,6 +180,8 @@ class AuthRepositoryImpl @Inject constructor(
             )
 
             Result.success(userProfile)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -185,8 +191,9 @@ class AuthRepositoryImpl @Inject constructor(
         if (!tokenStorage.hasValidToken()) return null
 
         val userId = tokenStorage.userId ?: return null
+        val accessToken = tokenStorage.accessToken ?: return null
         return AuthSession(
-            accessToken = tokenStorage.accessToken!!,
+            accessToken = accessToken,
             refreshToken = tokenStorage.refreshToken ?: "",
             expiresAt = tokenStorage.expiresAt,
             user = UserProfile(

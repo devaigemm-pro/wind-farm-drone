@@ -27,6 +27,8 @@ class CampaignRepositoryImpl @Inject constructor(
 
             val campaigns = response.body()?.map { it.toDomain() } ?: emptyList()
             Result.success(campaigns)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -46,6 +48,8 @@ class CampaignRepositoryImpl @Inject constructor(
                 ?: return Result.failure(Exception("Campaign not found"))
 
             Result.success(campaign)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -72,6 +76,8 @@ class CampaignRepositoryImpl @Inject constructor(
                 ?: return Result.failure(Exception("Empty response"))
 
             Result.success(campaign)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -98,6 +104,8 @@ class CampaignRepositoryImpl @Inject constructor(
             }
 
             Result.success(Unit)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -116,6 +124,8 @@ class CampaignRepositoryImpl @Inject constructor(
                 return Result.failure(Exception("No se pudo actualizar el operador (permisos)"))
             }
             Result.success(Unit)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -139,6 +149,8 @@ class CampaignRepositoryImpl @Inject constructor(
 
             val inspections = response.body()?.map { it.toDomain() } ?: emptyList()
             Result.success(inspections)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -166,6 +178,8 @@ class CampaignRepositoryImpl @Inject constructor(
                 ?: return Result.failure(Exception("Empty response"))
 
             Result.success(inspection)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -183,6 +197,8 @@ class CampaignRepositoryImpl @Inject constructor(
             }
 
             Result.success(Unit)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -200,6 +216,8 @@ class CampaignRepositoryImpl @Inject constructor(
             }
 
             Result.success(Unit)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }

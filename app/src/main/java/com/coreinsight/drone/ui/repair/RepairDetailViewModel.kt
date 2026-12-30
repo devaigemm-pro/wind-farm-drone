@@ -1,5 +1,6 @@
 package com.coreinsight.drone.ui.repair
 
+import com.coreinsight.drone.domain.util.suspendRunCatching
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -462,7 +463,7 @@ class RepairDetailViewModel @Inject constructor(
             op(nextOrder).fold(
                 onSuccess = { localPath ->
                     // Best-effort remote status update; local bump does not depend on it.
-                    runCatching { repairRepository.updateStageStatus(stage.id, RepairStageStatus.IN_PROGRESS) }
+                    suspendRunCatching { repairRepository.updateStageStatus(stage.id, RepairStageStatus.IN_PROGRESS) }
                     _uiState.update { st ->
                         val repair = st.repair ?: return@update st.copy(isCapturing = false)
                         val updated = repair.stages.map {
@@ -521,17 +522,17 @@ class RepairDetailViewModel @Inject constructor(
             _uiState.update { it.copy(isFinalizing = true) }
 
             // Best-effort: save note + Z values and mark last stage done (don't block finalize on these)
-            runCatching { persistNoteDraftBlocking() }
-            runCatching { persistZDraftBlocking() }
+            suspendRunCatching { persistNoteDraftBlocking() }
+            suspendRunCatching { persistZDraftBlocking() }
             currentStage?.let {
-                runCatching { repairRepository.updateStageStatus(it.id, RepairStageStatus.DONE) }
+                suspendRunCatching { repairRepository.updateStageStatus(it.id, RepairStageStatus.DONE) }
             }
 
             // Offline-first finalize: enqueue the "complete" op. It runs only after
             // every photo of this repair has synced, so the repair is never marked
             // completed on the server while photos are still pending. Works with no
             // internet — it drains automatically when connectivity returns.
-            runCatching { repairUploadManager.enqueueFinalize(repairId, workOrderId) }
+            suspendRunCatching { repairUploadManager.enqueueFinalize(repairId, workOrderId) }
 
             val online = networkMonitor.isOnline.value
             _uiState.update {

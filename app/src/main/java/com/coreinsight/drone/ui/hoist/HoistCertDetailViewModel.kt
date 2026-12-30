@@ -1,5 +1,6 @@
 package com.coreinsight.drone.ui.hoist
 
+import com.coreinsight.drone.domain.util.suspendRunCatching
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -205,8 +206,8 @@ class HoistCertDetailViewModel @Inject constructor(
             st.copy(hoist = hoist.copy(items = updated))
         }
         viewModelScope.launch {
-            runCatching { hoistRepository.markInProgress(campaignId) }
-            runCatching {
+            suspendRunCatching { hoistRepository.markInProgress(campaignId) }
+            suspendRunCatching {
                 hoistUploadManager.enqueueItemState(
                     campaignId = campaignId,
                     itemCode = item.itemCode,
@@ -245,7 +246,7 @@ class HoistCertDetailViewModel @Inject constructor(
             val nextOrder = item.photoCount + 1
             op(nextOrder).fold(
                 onSuccess = { localPath ->
-                    runCatching { hoistRepository.markInProgress(campaignId) }
+                    suspendRunCatching { hoistRepository.markInProgress(campaignId) }
                     _uiState.update { st ->
                         val hoist = st.hoist ?: return@update st.copy(isCapturing = false)
                         val updated = hoist.items.map {
@@ -323,7 +324,7 @@ class HoistCertDetailViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isFinalizing = true) }
-            runCatching { hoistUploadManager.enqueueFinalize(campaignId) }
+            suspendRunCatching { hoistUploadManager.enqueueFinalize(campaignId) }
             val online = networkMonitor.isOnline.value
             _uiState.update {
                 it.copy(

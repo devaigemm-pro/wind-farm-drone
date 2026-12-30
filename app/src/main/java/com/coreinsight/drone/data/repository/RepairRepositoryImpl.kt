@@ -1,5 +1,6 @@
 package com.coreinsight.drone.data.repository
 
+import com.coreinsight.drone.domain.util.suspendRunCatching
 import com.coreinsight.drone.data.local.TokenStorage
 import com.coreinsight.drone.data.local.dao.RepairCacheDao
 import com.coreinsight.drone.data.local.entity.*
@@ -29,7 +30,7 @@ class RepairRepositoryImpl @Inject constructor(
 
 
 
-    override suspend fun getRepairCampaigns(): Result<List<RepairCampaign>> = runCatching {
+    override suspend fun getRepairCampaigns(): Result<List<RepairCampaign>> = suspendRunCatching {
         // Cache-first (offline navigation): try the network, cache on success, and
         // fall back to the local cache when there's no signal.
         try {
@@ -72,7 +73,7 @@ class RepairRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getWorkOrdersForCampaign(quoteId: String): Result<List<RepairWorkOrder>> = runCatching {
+    override suspend fun getWorkOrdersForCampaign(quoteId: String): Result<List<RepairWorkOrder>> = suspendRunCatching {
         try {
             getWorkOrdersFromNetwork(quoteId).also { orders ->
                 cacheDao.clearWorkOrdersForQuote(quoteId)
@@ -116,7 +117,7 @@ class RepairRepositoryImpl @Inject constructor(
         // may not exist yet, so query separately and ignore failures.
         val defectNumberById = mutableMapOf<String, String>()
         val defectIdentifierById = mutableMapOf<String, String>()
-        runCatching {
+        suspendRunCatching {
             val ids = raw.mapNotNull { it.defectId }.distinct()
             if (ids.isNotEmpty()) {
                 val defectResp = api.getDefectNumbers("in.(${ids.joinToString(",")})")
@@ -162,7 +163,7 @@ class RepairRepositoryImpl @Inject constructor(
         defectId: String?,
         turbineId: String?,
         technicianId: String
-    ): Result<Repair> = runCatching {
+    ): Result<Repair> = suspendRunCatching {
         // Offline short-circuit: don't wait for a network timeout. Serve the cached repair
         // instantly if it was already opened online at least once.
         if (!networkMonitor.isOnlineNow()) {
@@ -171,7 +172,7 @@ class RepairRepositoryImpl @Inject constructor(
                     "Sin conexión: esta reparación aún no se ha abierto con señal. " +
                         "Ábrela una vez con internet para poder trabajarla offline."
                 )
-            return@runCatching buildRepairFromCache(cached)
+            return@suspendRunCatching buildRepairFromCache(cached)
         }
         try {
             // Reuse existing repair if present
@@ -273,13 +274,13 @@ class RepairRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getRepair(repairId: String): Result<Repair> = runCatching {
+    override suspend fun getRepair(repairId: String): Result<Repair> = suspendRunCatching {
         // Offline short-circuit: serve the cache instantly instead of blocking on a
         // network timeout that ends in a white loading screen.
         if (!networkMonitor.isOnlineNow()) {
             val cached = cacheDao.getRepair(repairId)
                 ?: throw java.io.IOException("Sin conexión y sin datos en caché para esta reparación.")
-            return@runCatching buildRepairFromCache(cached)
+            return@suspendRunCatching buildRepairFromCache(cached)
         }
         try {
             val repairDto = api.getRepairById("eq.$repairId").body()?.firstOrNull()
@@ -287,7 +288,7 @@ class RepairRepositoryImpl @Inject constructor(
             val stageDtos = api.getStages("eq.$repairId").body().orEmpty()
 
             // Single call for all photo counts (avoids the N+1 per-stage requests).
-            val countsByStage: Map<String, Int> = runCatching {
+            val countsByStage: Map<String, Int> = suspendRunCatching {
                 api.getRepairPhotoStageIds("eq.$repairId").body().orEmpty()
                     .mapNotNull { it.repairStageId }
                     .groupingBy { it }.eachCount()
@@ -366,19 +367,19 @@ class RepairRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun setCurrentStage(repairId: String, stageCode: String): Result<Unit> = runCatching {
+    override suspend fun setCurrentStage(repairId: String, stageCode: String): Result<Unit> = suspendRunCatching {
         // Offline short-circuit: best-effort write. The current stage is recomputed/re-read
         // online, so skipping it offline is non-critical and avoids a 20s callTimeout hang.
-        if (!networkMonitor.isOnlineNow()) return@runCatching Unit
+        if (!networkMonitor.isOnlineNow()) return@suspendRunCatching Unit
         val resp = api.updateRepair("eq.$repairId", UpdateRepairRequest(currentStage = stageCode))
         if (!resp.isSuccessful) error("Failed to set current stage: ${resp.code()}")
         Unit
     }
 
-    override suspend fun saveStageZ(repairStageId: String, z1: Double?, z2: Double?): Result<Unit> = runCatching {
+    override suspend fun saveStageZ(repairStageId: String, z1: Double?, z2: Double?): Result<Unit> = suspendRunCatching {
         // Offline short-circuit: best-effort write. Z1/Z2 already live in the ViewModel's
         // local state; they persist when there's signal or on reopen online.
-        if (!networkMonitor.isOnlineNow()) return@runCatching Unit
+        if (!networkMonitor.isOnlineNow()) return@suspendRunCatching Unit
         val resp = api.updateStage("eq.$repairStageId", UpdateRepairStageRequest(z1 = z1, z2 = z2))
         if (!resp.isSuccessful) error("Failed to save Z values: ${resp.code()}")
         Unit
@@ -386,10 +387,10 @@ class RepairRepositoryImpl @Inject constructor(
 
     override suspend fun setStageGroupEnabled(
         repairId: String, stageCodes: List<String>, enabled: Boolean
-    ): Result<Unit> = runCatching {
+    ): Result<Unit> = suspendRunCatching {
         // Offline short-circuit: best-effort write. The toggle is already reflected in the
         // ViewModel's optimistic local state; skipping the PATCH offline avoids a hang.
-        if (!networkMonitor.isOnlineNow()) return@runCatching Unit
+        if (!networkMonitor.isOnlineNow()) return@suspendRunCatching Unit
         // Enable/disable the optional stages of a group in one PATCH:
         // repair_id=eq.X & stage_code=in.(a,b,c). No rows are deleted → photos are preserved.
         val codes = stageCodes.joinToString(",")
@@ -400,10 +401,10 @@ class RepairRepositoryImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun saveStageNote(repairStageId: String, note: String): Result<Unit> = runCatching {
+    override suspend fun saveStageNote(repairStageId: String, note: String): Result<Unit> = suspendRunCatching {
         // Offline short-circuit: best-effort write. The note lives in local state; it persists
         // when there's signal or on reopen online.
-        if (!networkMonitor.isOnlineNow()) return@runCatching Unit
+        if (!networkMonitor.isOnlineNow()) return@suspendRunCatching Unit
         val resp = api.updateStage("eq.$repairStageId", UpdateRepairStageRequest(note = note))
         if (!resp.isSuccessful) error("Failed to save note: ${resp.code()}")
         Unit
@@ -411,10 +412,10 @@ class RepairRepositoryImpl @Inject constructor(
 
     override suspend fun updateStageStatus(
         repairStageId: String, status: RepairStageStatus
-    ): Result<Unit> = runCatching {
+    ): Result<Unit> = suspendRunCatching {
         // Offline short-circuit: best-effort write invoked after each capture. Skipping it
         // offline avoids piling up hung 20s callTimeout coroutines that freeze the UI.
-        if (!networkMonitor.isOnlineNow()) return@runCatching Unit
+        if (!networkMonitor.isOnlineNow()) return@suspendRunCatching Unit
         val resp = api.updateStage("eq.$repairStageId", UpdateRepairStageRequest(status = status.value))
         if (!resp.isSuccessful) error("Failed to update stage status: ${resp.code()}")
         Unit
@@ -430,7 +431,7 @@ class RepairRepositoryImpl @Inject constructor(
         captureOrder: Int,
         capturedAt: String?,
         metadata: Map<String, Any?>?
-    ): Result<Unit> = runCatching {
+    ): Result<Unit> = suspendRunCatching {
         val resp = api.registerRepairPhoto(
             RegisterRepairPhotoRequest(
                 repairId = repairId,
@@ -453,7 +454,7 @@ class RepairRepositoryImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun finalizeRepair(repairId: String, workOrderId: String): Result<Unit> = runCatching {
+    override suspend fun finalizeRepair(repairId: String, workOrderId: String): Result<Unit> = suspendRunCatching {
         val now = DateTimeFormatter.ISO_INSTANT.format(Instant.now())
 
         // 1. Complete the repair session.
@@ -477,13 +478,13 @@ class RepairRepositoryImpl @Inject constructor(
         // 3. Mark the defect as repaired (resolved = true) and the work order completed.
         //    Best-effort: a failure here must not undo the finalized repair.
         if (defectId != null) {
-            runCatching { api.updateDefect("eq.$defectId", UpdateDefectRequest(resolved = true)) }
+            suspendRunCatching { api.updateDefect("eq.$defectId", UpdateDefectRequest(resolved = true)) }
         }
-        runCatching { api.updateWorkOrder("eq.$workOrderId", UpdateWorkOrderRequest(status = "completed")) }
+        suspendRunCatching { api.updateWorkOrder("eq.$workOrderId", UpdateWorkOrderRequest(status = "completed")) }
 
         // 4. If every defect of the campaign is now repaired, finalize the campaign.
         if (quoteId != null) {
-            runCatching { refreshCampaignStatus(quoteId) }
+            suspendRunCatching { refreshCampaignStatus(quoteId) }
         }
 
         Unit
@@ -511,7 +512,7 @@ class RepairRepositoryImpl @Inject constructor(
         api.updateCampaign("eq.$quoteId", UpdateCampaignRequest(status = newStatus))
     }
 
-    override suspend fun uploadRepairPhoto(filePath: String, storagePath: String): Result<String> = runCatching {
+    override suspend fun uploadRepairPhoto(filePath: String, storagePath: String): Result<String> = suspendRunCatching {
         val file = File(filePath)
         if (!file.exists()) error("File not found: $filePath")
         val body = file.asRequestBody("image/jpeg".toMediaType())
@@ -534,22 +535,22 @@ class RepairRepositoryImpl @Inject constructor(
         "$BUCKET/$storagePath"
     }
 
-    override suspend fun getStagePhotoCount(repairStageId: String): Result<Int> = runCatching {
+    override suspend fun getStagePhotoCount(repairStageId: String): Result<Int> = suspendRunCatching {
         val resp = api.getStagePhotoCount("eq.$repairStageId")
         val range = resp.headers()["content-range"]
         range?.substringAfter("/")?.toIntOrNull() ?: resp.body()?.size ?: 0
     }
 
-    override suspend fun deleteStagePhoto(photoId: String): Result<Unit> = runCatching {
+    override suspend fun deleteStagePhoto(photoId: String): Result<Unit> = suspendRunCatching {
         val resp = api.deleteRepairPhoto("eq.$photoId")
         if (!resp.isSuccessful) error("Failed to delete photo: ${resp.code()}")
         Unit
     }
 
-    override suspend fun getStagePhotos(repairStageId: String): Result<List<RepairPhoto>> = runCatching {
+    override suspend fun getStagePhotos(repairStageId: String): Result<List<RepairPhoto>> = suspendRunCatching {
         // Offline: there is no remote gallery to fetch. Local optimistic photos are
         // handled by the ViewModel, so return empty instead of blocking on the network.
-        if (!networkMonitor.isOnlineNow()) return@runCatching emptyList()
+        if (!networkMonitor.isOnlineNow()) return@suspendRunCatching emptyList()
         val resp = api.getStagePhotos("eq.$repairStageId")
         if (!resp.isSuccessful) error("Failed to load stage photos: ${resp.code()}")
         resp.body().orEmpty()

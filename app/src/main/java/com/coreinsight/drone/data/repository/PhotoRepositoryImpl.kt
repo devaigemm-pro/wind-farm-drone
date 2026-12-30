@@ -48,6 +48,8 @@ class PhotoRepositoryImpl @Inject constructor(
 
             val key = response.body()?.Key ?: "$BUCKET_NAME/$storagePath"
             Result.success(key)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -87,6 +89,8 @@ class PhotoRepositoryImpl @Inject constructor(
                 ?: return Result.failure(Exception("Empty response from photo registration"))
 
             Result.success(photo)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -112,6 +116,8 @@ class PhotoRepositoryImpl @Inject constructor(
             }
 
             Result.success(allPhotos)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -129,6 +135,8 @@ class PhotoRepositoryImpl @Inject constructor(
 
             val progress = response.body()?.map { it.toDomain() } ?: emptyList()
             Result.success(progress)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -151,6 +159,8 @@ class PhotoRepositoryImpl @Inject constructor(
                 ?: 0
 
             Result.success(count)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -162,6 +172,8 @@ class PhotoRepositoryImpl @Inject constructor(
                 return Result.failure(it)
             }
             Result.success(remoteCount == localCount)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }

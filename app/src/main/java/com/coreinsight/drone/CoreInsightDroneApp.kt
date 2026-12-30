@@ -6,6 +6,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.coreinsight.drone.dji.DroneConnectionManager
 import com.coreinsight.drone.dji.SimulatorMode
+import com.coreinsight.drone.domain.util.suspendRunCatching
 import com.coreinsight.drone.sync.CleaningSyncWorker
 import com.coreinsight.drone.sync.HoistCertSyncWorker
 import com.coreinsight.drone.sync.RepairSyncWorker
@@ -49,7 +50,7 @@ class CoreInsightDroneApp : Application(), Configuration.Provider {
         // session (and let pending syncs upload) as soon as connectivity returns.
         appScope.launch {
             networkMonitor.isOnline.collect { online ->
-                if (online) runCatching { authRepository.completePendingOnlineLogin() }
+                if (online) suspendRunCatching { authRepository.completePendingOnlineLogin() }
             }
         }
         CleaningSyncWorker.schedulePeriodicSync(this)

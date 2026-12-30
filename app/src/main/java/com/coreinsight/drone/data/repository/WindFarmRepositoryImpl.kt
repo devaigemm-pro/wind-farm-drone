@@ -24,6 +24,8 @@ class WindFarmRepositoryImpl @Inject constructor(
 
             val farms = response.body()?.map { it.toDomain() } ?: emptyList()
             Result.success(farms)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -41,6 +43,8 @@ class WindFarmRepositoryImpl @Inject constructor(
 
             val turbines = response.body()?.map { it.toDomain() } ?: emptyList()
             Result.success(turbines)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -60,6 +64,8 @@ class WindFarmRepositoryImpl @Inject constructor(
                 ?: return Result.failure(Exception("Turbine not found"))
 
             Result.success(turbine)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -79,6 +85,8 @@ class WindFarmRepositoryImpl @Inject constructor(
                 ?: return Result.failure(Exception("Flight config not found for model: $modelName"))
 
             Result.success(config)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -94,6 +102,8 @@ class WindFarmRepositoryImpl @Inject constructor(
 
             val configs = response.body()?.map { it.toDomain() } ?: emptyList()
             Result.success(configs)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }

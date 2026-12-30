@@ -197,10 +197,12 @@ class HoistCertUploadManager @Inject constructor(
 
         val result = when (item.operationType) {
             "upload_photo" -> hoistRepository.uploadHoistPhoto(
-                item.localFilePath!!, item.storagePath!!
+                requireNotNull(item.localFilePath) { "upload_photo sin localFilePath (id=${item.id})" },
+                requireNotNull(item.storagePath) { "upload_photo sin storagePath (id=${item.id})" }
             ).map { }
             "upload_thumbnail" -> hoistRepository.uploadHoistPhoto(
-                item.thumbnailLocalPath!!, item.thumbnailStoragePath!!
+                requireNotNull(item.thumbnailLocalPath) { "upload_thumbnail sin thumbnailLocalPath (id=${item.id})" },
+                requireNotNull(item.thumbnailStoragePath) { "upload_thumbnail sin thumbnailStoragePath (id=${item.id})" }
             ).map { }
             "upsert_item" -> hoistRepository.upsertItem(
                 campaignId = item.campaignId,

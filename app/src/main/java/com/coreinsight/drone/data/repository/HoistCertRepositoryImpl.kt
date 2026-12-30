@@ -1,5 +1,6 @@
 package com.coreinsight.drone.data.repository
 
+import com.coreinsight.drone.domain.util.suspendRunCatching
 import com.coreinsight.drone.data.local.TokenStorage
 import com.coreinsight.drone.data.local.dao.HoistCertCacheDao
 import com.coreinsight.drone.data.local.entity.*
@@ -25,7 +26,7 @@ class HoistCertRepositoryImpl @Inject constructor(
     private val networkMonitor: com.coreinsight.drone.sync.NetworkMonitor
 ) : HoistCertRepository {
 
-    override suspend fun getHoistCampaigns(): Result<List<HoistCertCampaign>> = runCatching {
+    override suspend fun getHoistCampaigns(): Result<List<HoistCertCampaign>> = suspendRunCatching {
         // Cache-first (offline navigation): try the network, cache on success, and
         // fall back to the local cache ONLY on a real connectivity failure.
         try {
@@ -38,7 +39,7 @@ class HoistCertRepositoryImpl @Inject constructor(
                     .filter { it.status != "hoist_done" }
                     .map { c ->
                         async {
-                            val photos = runCatching {
+                            val photos = suspendRunCatching {
                                 api.getHoistPhotoItemCodes("eq.${c.id}").body().orEmpty().size
                             }.getOrDefault(0)
                             HoistCertCampaign(
@@ -64,26 +65,26 @@ class HoistCertRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getHoistCert(campaignId: String): Result<HoistCert> = runCatching {
+    override suspend fun getHoistCert(campaignId: String): Result<HoistCert> = suspendRunCatching {
         // Offline short-circuit: serve the cache instantly instead of blocking on a timeout.
         if (!networkMonitor.isOnlineNow()) {
             val cached = cacheDao.getHoist(campaignId)
                 ?: throw java.io.IOException("Sin conexión y sin datos en caché para esta certificación.")
-            return@runCatching buildHoistFromCache(cached)
+            return@suspendRunCatching buildHoistFromCache(cached)
         }
         try {
             val campaignDto = api.getCampaignById("eq.$campaignId").body()?.firstOrNull()
                 ?: error("Hoist campaign not found")
 
             // Photo counts per item (one row per photo).
-            val countsByItem: Map<String, Int> = runCatching {
+            val countsByItem: Map<String, Int> = suspendRunCatching {
                 api.getHoistPhotoItemCodes("eq.$campaignId").body().orEmpty()
                     .mapNotNull { it.itemCode }
                     .groupingBy { it }.eachCount()
             }.getOrDefault(emptyMap())
 
             // Typed state (passed / measurement) per item_code.
-            val stateByItem: Map<String, HoistItemDto> = runCatching {
+            val stateByItem: Map<String, HoistItemDto> = suspendRunCatching {
                 api.getHoistItems("eq.$campaignId").body().orEmpty()
                     .mapNotNull { dto -> dto.itemCode?.let { it to dto } }
                     .toMap()
@@ -147,7 +148,7 @@ class HoistCertRepositoryImpl @Inject constructor(
         passed: Boolean?,
         measurementValue: String?,
         measurementUnit: String?
-    ): Result<String?> = runCatching {
+    ): Result<String?> = suspendRunCatching {
         val resp = api.upsertHoistItem(
             body = UpsertHoistItemRequest(
                 campaignId = campaignId,
@@ -178,7 +179,7 @@ class HoistCertRepositoryImpl @Inject constructor(
         captureOrder: Int,
         capturedAt: String?,
         metadata: Map<String, Any?>?
-    ): Result<Unit> = runCatching {
+    ): Result<Unit> = suspendRunCatching {
         val resp = api.registerHoistPhoto(
             RegisterHoistPhotoRequest(
                 campaignId = campaignId,
@@ -198,16 +199,16 @@ class HoistCertRepositoryImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun getItemId(campaignId: String, itemCode: String): Result<String?> = runCatching {
-        if (!networkMonitor.isOnlineNow()) return@runCatching null
+    override suspend fun getItemId(campaignId: String, itemCode: String): Result<String?> = suspendRunCatching {
+        if (!networkMonitor.isOnlineNow()) return@suspendRunCatching null
         val resp = api.getHoistItemId("eq.$campaignId", "eq.$itemCode")
-        if (!resp.isSuccessful) return@runCatching null
+        if (!resp.isSuccessful) return@suspendRunCatching null
         resp.body()?.firstOrNull()?.id
     }
 
-    override suspend fun markInProgress(campaignId: String): Result<Unit> = runCatching {
+    override suspend fun markInProgress(campaignId: String): Result<Unit> = suspendRunCatching {
         // Best-effort / idempotent: only promote open → in_progress. Skip offline.
-        if (!networkMonitor.isOnlineNow()) return@runCatching Unit
+        if (!networkMonitor.isOnlineNow()) return@suspendRunCatching Unit
         val current = api.getCampaignById("eq.$campaignId").body()?.firstOrNull()?.status
         if (current == "hoist_open") {
             api.setCampaignStatus(SetCampaignStatusRequest(campaignId, "hoist_in_progress"))
@@ -215,7 +216,7 @@ class HoistCertRepositoryImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun finalizeHoistCert(campaignId: String): Result<Unit> = runCatching {
+    override suspend fun finalizeHoistCert(campaignId: String): Result<Unit> = suspendRunCatching {
         val resp = api.setCampaignStatus(SetCampaignStatusRequest(campaignId, "hoist_done"))
         if (!resp.isSuccessful) {
             val code = resp.code()
@@ -225,7 +226,7 @@ class HoistCertRepositoryImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun uploadHoistPhoto(filePath: String, storagePath: String): Result<String> = runCatching {
+    override suspend fun uploadHoistPhoto(filePath: String, storagePath: String): Result<String> = suspendRunCatching {
         val file = File(filePath)
         if (!file.exists()) error("File not found: $filePath")
         val body = file.asRequestBody("image/jpeg".toMediaType())
@@ -246,9 +247,9 @@ class HoistCertRepositoryImpl @Inject constructor(
         "$BUCKET/$storagePath"
     }
 
-    override suspend fun getItemPhotos(campaignId: String, itemCode: String): Result<List<HoistCertPhoto>> = runCatching {
+    override suspend fun getItemPhotos(campaignId: String, itemCode: String): Result<List<HoistCertPhoto>> = suspendRunCatching {
         // Offline: no remote gallery to fetch. Optimistic locals are handled by the VM.
-        if (!networkMonitor.isOnlineNow()) return@runCatching emptyList()
+        if (!networkMonitor.isOnlineNow()) return@suspendRunCatching emptyList()
         val resp = api.getHoistPhotos("eq.$campaignId", "eq.$itemCode")
         if (!resp.isSuccessful) error("Failed to load item photos: ${resp.code()}")
         resp.body().orEmpty()
@@ -265,7 +266,7 @@ class HoistCertRepositoryImpl @Inject constructor(
             }
     }
 
-    override suspend fun deleteItemPhoto(photoId: String): Result<Unit> = runCatching {
+    override suspend fun deleteItemPhoto(photoId: String): Result<Unit> = suspendRunCatching {
         val resp = api.deleteHoistPhoto("eq.$photoId")
         if (!resp.isSuccessful) error("Failed to delete photo: ${resp.code()}")
         Unit
