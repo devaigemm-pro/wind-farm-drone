@@ -31,6 +31,13 @@ interface SupabaseRepairApi {
         @Query("select") select: String = "id,quote_id,defect_id,repair(status)"
     ): Response<List<WorkOrderDto>>
 
+    // ─── Park name of a work order (decides which stage catalog to seed) ───
+    @GET("rest/v1/work_order")
+    suspend fun getWorkOrderPark(
+        @Query("id") idFilter: String,           // "eq.{workOrderId}"
+        @Query("select") select: String = "id,turbine(wind_farm(name))"
+    ): Response<List<WorkOrderParkDto>>
+
     // ─── Work orders (defects to repair) for a campaign ───────────
     @GET("rest/v1/work_order")
     suspend fun getWorkOrdersByQuote(

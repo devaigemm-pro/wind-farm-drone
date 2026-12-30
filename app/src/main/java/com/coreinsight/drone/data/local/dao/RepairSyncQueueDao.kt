@@ -16,7 +16,10 @@ interface RepairSyncQueueDao {
     @Query("SELECT * FROM repair_sync_queue WHERE status = 'pending' ORDER BY created_at ASC LIMIT :limit")
     suspend fun getPendingBatch(limit: Int): List<RepairSyncQueueEntity>
 
-    @Query("SELECT * FROM repair_sync_queue WHERE status = 'failed' AND retry_count < max_retries ORDER BY created_at ASC")
+    // Reintento PERPETUO: toda fila 'failed' es reprocesable sin tope de reintentos.
+    // Las fotos locales existen, así que un fallo de red/servidor nunca es definitivo;
+    // el backoff (cap 30s) + el WorkManager periódico evitan el loop caliente.
+    @Query("SELECT * FROM repair_sync_queue WHERE status = 'failed' ORDER BY created_at ASC")
     suspend fun getRetryable(): List<RepairSyncQueueEntity>
 
     // ─── Repair-scoped processing ──────────────────────────────────
@@ -24,31 +27,26 @@ interface RepairSyncQueueDao {
     @Query("SELECT * FROM repair_sync_queue WHERE repair_id = :repairId AND status = 'pending' ORDER BY created_at ASC LIMIT :limit")
     suspend fun getPendingBatchForRepair(repairId: String, limit: Int): List<RepairSyncQueueEntity>
 
-    @Query("SELECT * FROM repair_sync_queue WHERE repair_id = :repairId AND status = 'failed' AND retry_count < max_retries ORDER BY created_at ASC")
+    @Query("SELECT * FROM repair_sync_queue WHERE repair_id = :repairId AND status = 'failed' ORDER BY created_at ASC")
     suspend fun getRetryableForRepair(repairId: String): List<RepairSyncQueueEntity>
 
     // ─── Counts ────────────────────────────────────────────────────
 
-    // "Reprocesable" = pending, o failed que aún tiene reintentos disponibles.
-    // Los failed AGOTADOS (retry_count >= max_retries) NO se reprocesan, así que se
-    // excluyen del contador para que el indicador "Sincronizando" no quede clavado por
-    // filas zombis definitivamente fallidas.
-    @Query("SELECT COUNT(*) FROM repair_sync_queue WHERE status = 'pending' OR (status = 'failed' AND retry_count < max_retries)")
+    // "Reprocesable" = pending o failed. Con reintento perpetuo ya no hay fallidas
+    // "definitivas" (sin tope), así que TODAS las failed se cuentan de nuevo: siguen
+    // reintentándose y deben reflejarse como "sincronizando".
+    @Query("SELECT COUNT(*) FROM repair_sync_queue WHERE status = 'pending' OR status = 'failed'")
     fun getPendingCountFlow(): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM repair_sync_queue WHERE status = 'pending' OR (status = 'failed' AND retry_count < max_retries)")
+    @Query("SELECT COUNT(*) FROM repair_sync_queue WHERE status = 'pending' OR status = 'failed'")
     suspend fun getPendingCount(): Int
-
-    /** Fotos definitivamente fallidas (register_photo con reintentos agotados). Para la UI de alerta. */
-    @Query("SELECT COUNT(*) FROM repair_sync_queue WHERE operation_type = 'register_photo' AND status = 'failed' AND retry_count >= max_retries")
-    fun getFailedCountFlow(): Flow<Int>
 
     /**
      * Conteo de FOTOS (no filas) todavía por sincronizar. Cada foto genera hasta 3 filas
      * (upload_photo + upload_thumbnail + register_photo); contando solo register_photo se
      * obtiene 1 fila por foto, para que el texto de la UI refleje fotos reales.
      */
-    @Query("SELECT COUNT(*) FROM repair_sync_queue WHERE operation_type = 'register_photo' AND (status = 'pending' OR (status = 'failed' AND retry_count < max_retries))")
+    @Query("SELECT COUNT(*) FROM repair_sync_queue WHERE operation_type = 'register_photo' AND (status = 'pending' OR status = 'failed')")
     fun getPendingPhotoCountFlow(): Flow<Int>
 
     /** Photos still not synced for a given stage (pending or failed register_photo ops). */
@@ -62,6 +60,15 @@ interface RepairSyncQueueDao {
      */
     @Query("SELECT COUNT(*) FROM repair_sync_queue WHERE repair_id = :repairId AND operation_type != 'finalize_repair' AND status != 'completed'")
     suspend fun getUnsyncedPhotoOpsForRepair(repairId: String): Int
+
+    /**
+     * Count NOT-yet-completed binary uploads (full image and/or thumbnail) of ONE photo.
+     * Used to hold back its "register_photo" until the files really exist in storage, so a
+     * DB row is never registered without its binary. Matching is by storage path; pass ""
+     * when the photo has no thumbnail (NULL columns never equal '', so no spurious match).
+     */
+    @Query("SELECT COUNT(*) FROM repair_sync_queue WHERE repair_id = :repairId AND operation_type IN ('upload_photo','upload_thumbnail') AND status != 'completed' AND (storage_path = :storagePath OR thumbnail_storage_path = :thumbPath)")
+    suspend fun getUnsyncedUploadsForPhoto(repairId: String, storagePath: String, thumbPath: String): Int
 
     // ─── Status transitions ────────────────────────────────────────
 

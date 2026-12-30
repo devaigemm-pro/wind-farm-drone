@@ -6,6 +6,7 @@ import com.coreinsight.drone.data.local.entity.RepairSyncQueueEntity
 import com.coreinsight.drone.domain.repository.RepairRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,21 +35,28 @@ class RepairUploadManager @Inject constructor(
     private val _state = MutableStateFlow(UploadState.IDLE)
     val state: StateFlow<UploadState> = _state.asStateFlow()
 
-    /** Number of queue ROWS still reprocessable (pending or failed-with-retries-left). */
+    /** Number of queue ROWS still reprocessable (pending or failed — reintento perpetuo). */
     fun pendingCountFlow(): Flow<Int> = queueDao.getPendingCountFlow()
 
     /**
      * Number of PHOTOS (not rows) still to sync: counts only register_photo ops that are
-     * reprocessable (pending or failed with retries left). One row per photo, so this is the
-     * count the UI should show ("N fotos por cargar y enlazar").
+     * reprocessable (pending or failed). Con reintento perpetuo toda failed sigue
+     * reprocesándose. One row per photo, so this is the count the UI should show
+     * ("N fotos por cargar y enlazar").
      */
     fun pendingPhotoCountFlow(): Flow<Int> = queueDao.getPendingPhotoCountFlow()
 
-    /** Number of photos that failed definitively (register_photo, retries exhausted). */
-    fun failedPhotoCountFlow(): Flow<Int> = queueDao.getFailedCountFlow()
-
     private var job: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    /** One-shot wake-up for a drain that is sleeping (retry backoff / probe wait). See [forceSync]. */
+    private val kick = Channel<Unit>(Channel.CONFLATED)
+
+    /**
+     * Set by a manual sync: for the current pass, skip the weak-network probe and the retry
+     * pauses so every pending item is attempted right now. Cleared when the pass ends.
+     */
+    @Volatile private var forceRetry = false
 
     init {
         scope.launch {
@@ -65,6 +73,7 @@ class RepairUploadManager @Inject constructor(
     fun startProcessing() {
         if (job?.isActive == true) return
         job = scope.launch {
+            kick.tryReceive()   // drop a stale wake-up from a previous run
             _state.value = UploadState.UPLOADING
             try {
                 processQueue()
@@ -73,9 +82,27 @@ class RepairUploadManager @Inject constructor(
             } catch (e: Exception) {
                 _state.value = UploadState.ERROR
             } finally {
+                forceRetry = false
                 if (_state.value == UploadState.UPLOADING) _state.value = UploadState.IDLE
             }
         }
+    }
+
+    /**
+     * Manual "sync now" (the sync button). If no drain is running, start one. If one is already
+     * running but sleeping (retry backoff, weak-network probe wait), wake it so it retries right
+     * away, skipping the probe and the retry pauses for that pass. A transfer already in
+     * progress is never interrupted.
+     */
+    fun forceSync() {
+        forceRetry = true
+        if (job?.isActive == true) kick.trySend(Unit) else startProcessing()
+    }
+
+    /** Sleep up to [ms], waking early when the user presses "sync now". */
+    private suspend fun pause(ms: Long) {
+        if (forceRetry) return
+        withTimeoutOrNull(ms) { kick.receive() }
     }
 
     fun stopProcessing() {
@@ -105,12 +132,12 @@ class RepairUploadManager @Inject constructor(
 
             // Validated network but weak/intermittent? Wait instead of uploading and timing
             // out. Bounded: after MAX_UNUSABLE_PROBES we proceed and let retries handle it.
-            if (networkMonitor.isOnline.value && unusableProbes < MAX_UNUSABLE_PROBES &&
+            if (!forceRetry && networkMonitor.isOnline.value && unusableProbes < MAX_UNUSABLE_PROBES &&
                 !networkMonitor.probeUsable()
             ) {
                 unusableProbes++
                 _state.value = UploadState.WAITING_FOR_NETWORK
-                delay(PROBE_RETRY_DELAY_MS)
+                pause(PROBE_RETRY_DELAY_MS)
                 _state.value = UploadState.UPLOADING
                 continue
             }
@@ -131,7 +158,7 @@ class RepairUploadManager @Inject constructor(
                 if (processItem(item)) completedThisPass++
                 delay(THROTTLE_DELAY_MS)
             }
-
+            forceRetry = false   // the forced pass is over; back to normal pacing
             if (completedThisPass == 0) {
                 passesWithoutProgress++
                 if (passesWithoutProgress >= MAX_STALLED_PASSES) {
@@ -141,7 +168,7 @@ class RepairUploadManager @Inject constructor(
                     RepairSyncWorker.triggerImmediateSync(appContext)
                     break
                 }
-                delay(1500)
+                pause(1500)
             } else {
                 passesWithoutProgress = 0
             }
@@ -150,12 +177,32 @@ class RepairUploadManager @Inject constructor(
 
     /** @return true when the item completed successfully. */
     private suspend fun processItem(item: RepairSyncQueueEntity): Boolean {
-        // A local file that no longer exists can never be uploaded — drop it.
-        val needsFile = item.operationType == "upload_photo" || item.operationType == "upload_thumbnail"
-        val filePath = if (item.operationType == "upload_thumbnail") item.thumbnailLocalPath else item.localFilePath
-        if (needsFile && (filePath == null || !File(filePath).exists())) {
-            queueDao.markCompleted(item.id)
-            return false
+        // Handle a missing local file per operation type:
+        //  • upload_thumbnail is BEST-EFFORT — the thumbnail is optional and the UI can fall
+        //    back to the full image, so a missing thumb file is safely skipped (completed).
+        //  • upload_photo is the PRIMARY binary — if its file is gone the photo can never be
+        //    uploaded and would leave a registered DB row WITHOUT a binary (a 404 "gray"
+        //    thumbnail that "never syncs"). That is a real failure, NOT a success: mark it
+        //    failed so it stays visible as not-synced (and keeps being retried) instead of
+        //    being silently dropped as completed.
+        val thumbPath = item.thumbnailLocalPath
+        val fullPath = item.localFilePath
+        when (item.operationType) {
+            "upload_thumbnail" -> {
+                if (thumbPath == null || !File(thumbPath).exists()) {
+                    queueDao.markCompleted(item.id)   // optional → safe to skip
+                    return false
+                }
+            }
+            "upload_photo" -> {
+                if (fullPath == null || !File(fullPath).exists()) {
+                    // Never mark completed: a photo without its binary is an error, not a
+                    // success. Keep it visible/pending with backoff (reintento perpetuo).
+                    queueDao.markFailed(item.id, "Local photo file missing: $fullPath")
+                    pause(calculateBackoff(item.retryCount))
+                    return false
+                }
+            }
         }
 
         // Hold back the finalize until every photo of this repair has synced, so the
@@ -165,6 +212,21 @@ class RepairUploadManager @Inject constructor(
             if (remaining > 0) {
                 // Not an error — just defer. Reset to pending so it's retried next pass,
                 // without consuming a retry attempt.
+                queueDao.update(item.copy(status = "pending"))
+                return false
+            }
+        }
+
+        // Hold back register_photo until this photo's file (and thumbnail) are really uploaded,
+        // so a DB row is never registered without its binary (weak network: heavy upload
+        // fails, tiny JSON register passes). A thumbnail skipped for a missing local file is
+        // 'completed' by design and does not block.
+        if (item.operationType == "register_photo") {
+            val remaining = queueDao.getUnsyncedUploadsForPhoto(
+                item.repairId, item.storagePath ?: "", item.thumbnailStoragePath ?: ""
+            )
+            if (remaining > 0) {
+                // Not an error — defer without consuming a retry attempt.
                 queueDao.update(item.copy(status = "pending"))
                 return false
             }
@@ -202,7 +264,10 @@ class RepairUploadManager @Inject constructor(
             true
         } else {
             queueDao.markFailed(item.id, result.exceptionOrNull()?.message)
-            if (item.retryCount < item.maxRetries) delay(calculateBackoff(item.retryCount))
+            // Reintento perpetuo: siempre aplicamos backoff (cap a MAX_BACKOFF_MS = 30s).
+            // Ya no hay tope de reintentos; el loop caliente lo evita MAX_STALLED_PASSES
+            // (delega en el WorkManager periódico) y el cap del backoff.
+            pause(calculateBackoff(item.retryCount))
             false
         }
     }

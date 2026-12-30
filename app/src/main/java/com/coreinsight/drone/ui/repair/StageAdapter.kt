@@ -16,7 +16,7 @@ import com.coreinsight.drone.domain.model.RepairStages
  * field) so DiffUtil drives every rebind in a single submitList — no manual
  * notifyItemChanged that could race with the async differ.
  */
-data class StageRow(val stage: RepairStage, val selected: Boolean)
+data class StageRow(val stage: RepairStage, val selected: Boolean, val number: String = "")
 
 class StageAdapter(
     // true = rendered over a dark/translucent panel (edit mode) → white text;
@@ -50,35 +50,11 @@ class StageAdapter(
             b.root.translationY = 0f
             // Visible numbering: optional groups count as one step each (4 and 5) with
             // hierarchical sub-numbers; the mandatory stages that follow continue 6..13.
-            b.tvStageIndex.text = when (stage.stageCode) {
-                "etiqueta" -> "1"
-                "analisis_falla" -> "2"
-                "saneado" -> "3"
-                "lam_int" -> "4"
-                "lam_int_vacio" -> "4.1"
-                "lam_int_manta" -> "4.2"
-                "lam_int_resultado" -> "4.3"
-                "lam_int_ajuste" -> "4.4"
-                "nucleo" -> "5"
-                "nucleo_vacio" -> "5.1"
-                "nucleo_manta" -> "5.2"
-                "nucleo_resultado" -> "5.3"
-                "nucleo_ajuste" -> "5.4"
-                "laminacion" -> "6"
-                "sistema_vacio" -> "7"
-                "manta_termica" -> "8"
-                "resultado_laminacion" -> "9"
-                "ajuste_post_laminado" -> "10"
-                "aplicacion_filler" -> "11"
-                "ajuste_post_filler" -> "12"
-                "pintura_primera_mano" -> "13"
-                else -> "${stage.sortOrder}"
-            }
-
+            b.tvStageIndex.text = row.number.ifEmpty { "${stage.sortOrder}" }
             // A locked stage = optional group header shown but not yet enabled.
             // It's visible as an indicator, with a lock icon, dimmed and tappable to unlock.
             val isLocked = stage.optional && !stage.enabled
-            val isOptionalHeader = stage.stageCode in RepairStages.OPTIONAL_HEADERS
+            val isOptionalHeader = stage.optional && stage.stageCode in RepairStages.OPTIONAL_HEADERS
             // Affordance hint on the optional group header — the SAME lock icon toggles
             // both ways: tap to unlock when locked, tap to lock when unlocked.
             b.tvStageLabel.text = when {

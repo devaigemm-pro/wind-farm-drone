@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.coreinsight.drone.BuildConfig
 import com.coreinsight.drone.R
 import com.coreinsight.drone.data.local.TokenStorage
 import com.coreinsight.drone.databinding.FragmentRepairListBinding
@@ -46,19 +47,7 @@ class RepairListFragment : Fragment() {
         binding.rvCampaigns.layoutManager = LinearLayoutManager(requireContext())
         binding.rvCampaigns.adapter = adapter
 
-        setupSectionToggle()
-
-        binding.btnLogout.setOnClickListener {
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(
-                requireContext(), R.style.App_AlertDialog_Green
-            )
-                .setTitle("Cerrar Sesión")
-                .setMessage("¿Seguro que quieres cerrar sesión?")
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Cerrar Sesión") { _, _ -> viewModel.logout() }
-                .show()
-        }
-
+        binding.btnBack.setOnClickListener { requireActivity().finish() }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
@@ -88,24 +77,6 @@ class RepairListFragment : Fragment() {
                         }
                     }
                 }
-            }
-        }
-    }
-
-    private fun setupSectionToggle() {
-        val role = UserRole.fromValue(tokenStorage.userRole ?: "")
-        val hasBothCapabilities = role.canOperateDrone && role.canRepair
-        if (!hasBothCapabilities) {
-            binding.toggleSection.isVisible = false
-            return
-        }
-        binding.toggleSection.isVisible = true
-        // Set initial selection (Repair) before registering the listener to avoid firing navigation.
-        binding.toggleSection.check(R.id.btnSectionRepair)
-        binding.toggleSection.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked && checkedId == R.id.btnSectionInspection) {
-                startActivity(Intent(requireContext(), MainActivity::class.java))
-                requireActivity().finish()
             }
         }
     }

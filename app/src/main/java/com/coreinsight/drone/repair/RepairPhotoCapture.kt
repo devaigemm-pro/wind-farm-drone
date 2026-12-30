@@ -123,6 +123,10 @@ class RepairPhotoCapture @Inject constructor(
     ) {
         val storagePath = "repairs/$repairId/$stageCode/$filename"
 
+        // Best-effort: copiar la foto a la galería pública para que sea visible
+        // en Pictures/CoreInsight. No debe afectar el pipeline offline/upload.
+        saveToGallery(photoFile, filename)
+
         var thumbnailStoragePath: String? = null
         var thumbnailLocalPath: String? = null
         val thumbResult = cameraController.generateThumbnail(photoFile, thumbFile)
@@ -143,5 +147,38 @@ class RepairPhotoCapture @Inject constructor(
             filename = filename,
             capturedAt = capturedAt
         )
+    }
+
+    /**
+     * Copia best-effort del JPG a la galería pública (Pictures/CoreInsight) vía
+     * MediaStore. En API 29+ no requiere permiso (scoped storage); en API 26-28
+     * usa WRITE_EXTERNAL_STORAGE (ya declarado con maxSdkVersion=29 en el manifest).
+     * Si falla, no rompe la captura ni el enqueue.
+     */
+    private fun saveToGallery(photoFile: File, displayName: String) {
+        runCatching {
+            val resolver = context.contentResolver
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, displayName)
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    put(
+                        android.provider.MediaStore.Images.Media.RELATIVE_PATH,
+                        android.os.Environment.DIRECTORY_PICTURES + "/CoreInsight"
+                    )
+                    put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+                }
+            }
+            val collection = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q)
+                android.provider.MediaStore.Images.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            else android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            val uri = resolver.insert(collection, values) ?: return@runCatching
+            resolver.openOutputStream(uri)?.use { out -> photoFile.inputStream().use { it.copyTo(out) } }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                values.clear()
+                values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            }
+        }
     }
 }

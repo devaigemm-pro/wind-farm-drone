@@ -13,6 +13,8 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
 import java.time.Instant
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,25 +36,29 @@ class RepairRepositoryImpl @Inject constructor(
             val resp = api.getRepairCampaignRows()
             if (!resp.isSuccessful) error("Failed to load repair campaigns: ${resp.code()}")
 
-            val campaigns = resp.body().orEmpty()
-                .filter { !it.quoteId.isNullOrBlank() }
-                // Defensive: only active campaigns (open / in progress), never finalized.
-                .filter { it.status != "repair_done" }
-                .map { c ->
-                    val wos = api.getWorkOrdersByQuote("eq.${c.quoteId}").body().orEmpty()
-                    val completed = wos.count { it.repair?.status == "completed" }
-                    RepairCampaign(
-                        quoteId = c.quoteId!!,
-                        turbineId = c.turbineId,
-                        turbineName = c.turbine?.name,
-                        windFarmId = c.windFarmId,
-                        windFarmName = c.windFarm?.name,
-                        status = c.status ?: "repair_open",
-                        defectCount = wos.size,
-                        completedCount = completed
-                    )
-                }
-
+            // Work orders fetched IN PARALLEL (was sequential N+1 → slow list load).
+            val campaigns = kotlinx.coroutines.coroutineScope {
+                resp.body().orEmpty()
+                    .filter { !it.quoteId.isNullOrBlank() }
+                    // Defensive: only active campaigns (open / in progress), never finalized.
+                    .filter { it.status != "repair_done" }
+                    .map { c ->
+                        async {
+                            val wos = api.getWorkOrdersByQuote("eq.${c.quoteId}").body().orEmpty()
+                            val completed = wos.count { it.repair?.status == "completed" }
+                            RepairCampaign(
+                                quoteId = c.quoteId!!,
+                                turbineId = c.turbineId,
+                                turbineName = c.turbine?.name,
+                                windFarmId = c.windFarmId,
+                                windFarmName = c.windFarm?.name,
+                                status = c.status ?: "repair_open",
+                                defectCount = wos.size,
+                                completedCount = completed
+                            )
+                        }
+                    }.awaitAll()
+            }
             // Refresh the cache with what we just loaded.
             cacheDao.clearCampaigns()
             cacheDao.upsertCampaigns(campaigns.map { it.toEntity() })
@@ -181,7 +187,11 @@ class RepairRepositoryImpl @Inject constructor(
             // Ensure stages exist (seed from catalog on first creation)
             val stages = api.getStages("eq.${repairDto.id}").body().orEmpty()
             if (stages.isEmpty()) {
-                val seed = RepairStages.ALL.map {
+                // San Pedro has 2 extra optional groups after "Saneado"; other parks use the base catalog.
+                val parkResp = api.getWorkOrderPark("eq.$workOrderId")
+                if (!parkResp.isSuccessful) error("Failed to resolve wind farm: ${parkResp.code()}")
+                val parkName = parkResp.body()?.firstOrNull()?.turbine?.windFarm?.name
+                val seed = RepairStages.catalogFor(parkName).map {
                     CreateRepairStageRequest(
                         repairId = repairDto.id,
                         stageCode = it.code,
@@ -194,6 +204,8 @@ class RepairRepositoryImpl @Inject constructor(
                     )
                 }
                 api.createStages(seed)
+            } else if (repairDto.status != "completed") {
+                reconcileSanPedroStages(repairDto.id, workOrderId, stages)
             }
 
             getRepair(repairDto.id).getOrThrow()
@@ -207,6 +219,57 @@ class RepairRepositoryImpl @Inject constructor(
                         "Ábrela una vez con internet para poder trabajarla offline."
                 )
             buildRepairFromCache(cachedRepair)
+        }
+    }
+
+    /**
+     * Brings an in-progress San Pedro repair up to the San Pedro catalog: inserts the missing
+     * stages (locked optional groups included) and fixes sort_order/label/optional of the existing ones.
+     * Idempotent: it only writes what differs from the target, so a partial failure is
+     * completed on the next open. Completed repairs and other parks are left untouched.
+     */
+    private suspend fun reconcileSanPedroStages(
+        repairId: String, workOrderId: String, stages: List<RepairStageDto>
+    ) {
+        if (stages.none { it.stageCode == RepairStages.SAN_PEDRO_MARKER }) {
+            val parkResp = api.getWorkOrderPark("eq.$workOrderId")
+            if (!parkResp.isSuccessful) error("Failed to resolve wind farm: ${parkResp.code()}")
+            val parkName = parkResp.body()?.firstOrNull()?.turbine?.windFarm?.name
+            if (!RepairStages.isSanPedro(parkName)) return
+        }
+        val target = RepairStages.SAN_PEDRO_ALL
+        val existing = stages.filter { it.stageCode != null }.associateBy { it.stageCode!! }
+        val missing = target.filter { it.code !in existing }
+        if (missing.isNotEmpty()) {
+            val resp = api.createStages(missing.map {
+                CreateRepairStageRequest(
+                    repairId = repairId,
+                    stageCode = it.code,
+                    stageLabel = it.label,
+                    sortOrder = it.sortOrder,
+                    optional = it.optional,
+                    enabled = !it.optional
+                )
+            })
+            if (!resp.isSuccessful) error("Failed to add San Pedro stages: ${resp.code()}")
+        }
+        // Existing rows (incl. reused base codes): align order, label and optional flag.
+        target.forEach { cat ->
+            val st = existing[cat.code] ?: return@forEach
+            val becomesOptional = cat.optional && st.optional != true
+            if (st.sortOrder != cat.sortOrder || st.stageLabel != cat.label || becomesOptional) {
+                val resp = api.updateStage(
+                    "eq.${st.id}",
+                    UpdateRepairStageRequest(
+                        sortOrder = cat.sortOrder,
+                        stageLabel = cat.label,
+                        optional = if (becomesOptional) true else null,
+                        // A row that was mandatory and already worked stays open; untouched ones start locked.
+                        enabled = if (becomesOptional) (st.status != null && st.status != "pending") else null
+                    )
+                )
+                if (!resp.isSuccessful) error("Failed to update stage ${cat.code}: ${resp.code()}")
+            }
         }
     }
 
@@ -230,15 +293,19 @@ class RepairRepositoryImpl @Inject constructor(
                     .groupingBy { it }.eachCount()
             }.getOrDefault(emptyMap())
 
+            val sanPedroFlow = RepairStages.isSanPedroFlow(stageDtos.mapNotNull { it.stageCode })
             val stages = stageDtos.map { s ->
                 val count = countsByStage[s.id] ?: 0
                 val code = s.stageCode ?: ""
                 // The Kotlin catalog is the source of truth for the visible stage name.
                 // Existing repairs seeded before a rename keep the old stage_label in the DB,
                 // so we override the label from RepairStages.ALL by code (fallback to DB label).
-                val label = RepairStages.ALL.firstOrNull { it.code == code }?.label
-                    ?: s.stageLabel ?: ""
-                val catalogOptional = RepairStages.ALL.firstOrNull { it.code == code }?.optional ?: false
+                val cat = RepairStages.find(code, sanPedroFlow)
+                val label = cat?.label ?: s.stageLabel ?: ""
+                // In the San Pedro flow the catalog decides optional (reused base codes such as
+                // "laminacion" are mandatory in the DB of legacy rows but optional here).
+                val catalogOptional = cat?.optional ?: false
+                val isOptional = if (sanPedroFlow && cat != null) cat.optional else (s.optional ?: catalogOptional)
                 RepairStage(
                     id = s.id,
                     repairId = repairId,
@@ -250,10 +317,10 @@ class RepairRepositoryImpl @Inject constructor(
                     photoCount = count,
                     z1 = s.z1,
                     z2 = s.z2,
-                    optional = s.optional ?: catalogOptional,
+                    optional = isOptional,
                     // Mandatory stages are always enabled; optional ones follow the stored flag
                     // (default disabled if the column/value is missing).
-                    enabled = if ((s.optional ?: catalogOptional)) (s.enabled ?: false) else true
+                    enabled = if (isOptional) (s.enabled ?: false) else true
                 )
             }.sortedBy { it.sortOrder }
 
@@ -284,7 +351,9 @@ class RepairRepositoryImpl @Inject constructor(
 
     /** Assemble a domain Repair from the local cache (offline path). */
     private suspend fun buildRepairFromCache(cached: CachedRepairEntity): Repair {
-        val stages = cacheDao.getStagesForRepair(cached.repairId).map { it.toModel() }
+        val cachedStages = cacheDao.getStagesForRepair(cached.repairId)
+        val sanPedroFlow = RepairStages.isSanPedroFlow(cachedStages.map { it.stageCode })
+        val stages = cachedStages.map { it.toModel(sanPedroFlow) }
         return Repair(
             id = cached.repairId,
             workOrderId = cached.workOrderId,
@@ -452,8 +521,15 @@ class RepairRepositoryImpl @Inject constructor(
             path = storagePath,
             file = body
         )
-        if (!resp.isSuccessful && resp.code() != 409 && resp.code() != 400) {
-            error("Upload failed: ${resp.code()}")
+        if (!resp.isSuccessful) {
+            // Only "object already exists" counts as success. Some Storage versions answer
+            // 400 with a body containing statusCode "409"/"Duplicate", so inspect it (once).
+            val code = resp.code()
+            val errBody = resp.errorBody()?.string().orEmpty()
+            val alreadyExists = code == 409 ||
+                (code == 400 && (errBody.contains("Duplicate", ignoreCase = true) ||
+                    errBody.contains("already exists", ignoreCase = true)))
+            if (!alreadyExists) error("Upload failed: $code")
         }
         "$BUCKET/$storagePath"
     }
@@ -594,9 +670,9 @@ private fun RepairStage.toEntity() = CachedRepairStageEntity(
     enabled = enabled
 )
 
-private fun CachedRepairStageEntity.toModel(): RepairStage {
+private fun CachedRepairStageEntity.toModel(sanPedroFlow: Boolean = false): RepairStage {
     // Catalog is the source of truth for optional/label (override stale cached values).
-    val cat = RepairStages.ALL.firstOrNull { it.code == stageCode }
+    val cat = RepairStages.find(stageCode, sanPedroFlow)
     val isOptional = cat?.optional ?: optional
     return RepairStage(
         id = stageId,

@@ -45,12 +45,13 @@ class RepairDetailFragment : Fragment() {
 
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { granted -> if (granted) bindCamera() }
+    ) { granted -> if (granted) bindCamera() else captureCtl?.cancelCamera() }
 
     // Android Photo Picker — no storage permission required, works from API 19+ via back-compat.
+    // PickMultipleVisualMedia (no limit) lets the technician select several photos at once.
     private val pickMediaLauncher = registerForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri -> if (uri != null) viewModel.attachPhotoFromGallery(uri) }
+        ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris -> if (uris.isNotEmpty()) viewModel.attachPhotosFromGallery(uris) }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, s: Bundle?): View {
         _binding = FragmentRepairDetailBinding.inflate(inflater, container, false)
@@ -59,11 +60,34 @@ class RepairDetailFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        captureCtl?.onResume()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        captureCtl = com.coreinsight.drone.ui.common.CaptureScreenController(
+            activity = requireActivity(),
+            root = binding.root,
+            cameraPreview = binding.cameraPreview,
+            contentRow = binding.contentRow,
+            sidePanel = binding.sidePanel,
+            reviewLayout = binding.layoutReviewMode,
+            toolBar = binding.toolBar,
+            bottomBar = binding.bottomBar,
+            btnGallery = binding.btnGallery,
+            btnShowPanel = binding.btnShowPanel,
+            overlayInfo = binding.overlayInfo,
+            syncBadge = binding.syncBadge,
+            tvSyncBadgeCount = binding.tvSyncBadgeCount,
+            tvStageOverlay = binding.tvStageOverlay,
+            btnCamera = binding.btnCamera,
+            btnRotate = binding.btnRotate,
+            btnCapture = binding.btnCapture,
+            btnClosePanel = binding.btnTogglePanel,
+            onStartCamera = { startCameraFromUser() },
+            onStopCamera = { cameraManager.unbind() }
+        )
+        captureCtl?.applyLayout()
 
         // Edit-mode stages live on the dark translucent side panel → white text.
         stageAdapter = StageAdapter(
@@ -164,30 +188,8 @@ class RepairDetailFragment : Fragment() {
      * Visible stage number. The two optional groups count as one step each (4 and 5)
      * with hierarchical sub-numbers; the mandatory stages that follow continue at 6..13.
      */
-    private fun stageDisplayNumber(stageCode: String?, sortOrder: Int?): String = when (stageCode) {
-        "etiqueta" -> "1"
-        "analisis_falla" -> "2"
-        "saneado" -> "3"
-        "lam_int" -> "4"
-        "lam_int_vacio" -> "4.1"
-        "lam_int_manta" -> "4.2"
-        "lam_int_resultado" -> "4.3"
-        "lam_int_ajuste" -> "4.4"
-        "nucleo" -> "5"
-        "nucleo_vacio" -> "5.1"
-        "nucleo_manta" -> "5.2"
-        "nucleo_resultado" -> "5.3"
-        "nucleo_ajuste" -> "5.4"
-        "laminacion" -> "6"
-        "sistema_vacio" -> "7"
-        "manta_termica" -> "8"
-        "resultado_laminacion" -> "9"
-        "ajuste_post_laminado" -> "10"
-        "aplicacion_filler" -> "11"
-        "ajuste_post_filler" -> "12"
-        "pintura_primera_mano" -> "13"
-        else -> "${sortOrder ?: ""}"
-    }
+    private fun stageDisplayNumber(stageCode: String?, sortOrder: Int?, sanPedro: Boolean): String =
+        com.coreinsight.drone.domain.model.RepairStages.displayNumber(stageCode, sortOrder, sanPedro)
 
     /** Show a captured stage photo full-screen in the in-layout overlay. */
     private fun showPhotoLightbox(photo: com.coreinsight.drone.domain.model.RepairPhoto) {
@@ -207,7 +209,10 @@ class RepairDetailFragment : Fragment() {
             .show()
     }
 
-    private var sidePanelVisible = true
+
+    /** Last index we auto-scrolled to; guards against re-scrolling on every state emission
+     *  (which fought the user's manual scroll — "the list jumps back"). */
+    private var lastScrolledIndex = -1
 
     /**
      * Bring the selected stage row into view. rvStages is wrap_content inside panelScroll
@@ -232,10 +237,7 @@ class RepairDetailFragment : Fragment() {
 
     /** Hide/show the stages panel. When hidden, a floating "show" button appears. */
     private fun toggleSidePanel() {
-        sidePanelVisible = !sidePanelVisible
-        binding.sidePanel.isVisible = sidePanelVisible
-        // The "show" button is only useful (and reachable) when the panel is hidden.
-        binding.btnShowPanel.isVisible = !sidePanelVisible
+        captureCtl?.togglePanel()
     }
 
     /** Pinch-to-zoom on the camera preview. */
@@ -256,12 +258,9 @@ class RepairDetailFragment : Fragment() {
         }
     }
 
-    private var cameraStarted = false
-
-    /** Bind the camera only for editable repairs. No camera in review (read-only) mode. */
-    private fun ensureCameraForEditing() {
-        if (cameraStarted) return
-        cameraStarted = true
+    private var captureCtl: com.coreinsight.drone.ui.common.CaptureScreenController? = null
+    /** The camera is only started when the user taps the camera icon. */
+    private fun startCameraFromUser() {
         val granted = ContextCompat.checkSelfPermission(
             requireContext(), Manifest.permission.CAMERA
         ) == PackageManager.PERMISSION_GRANTED
@@ -284,23 +283,31 @@ class RepairDetailFragment : Fragment() {
                     val repair = st.repair
                     if (repair != null) {
                         val visible = st.visibleStages
+                        val sanPedro = com.coreinsight.drone.domain.model.RepairStages.isSanPedroFlow(repair.stages.map { it.stageCode })
                         // Selection travels WITH the list in a single submitList so DiffUtil
                         // drives every rebind — no external selectedIndex, no manual notify.
                         val rows = visible.mapIndexed { i, s ->
-                            StageRow(s, i == st.currentStageIndex)
+                            StageRow(s, i == st.currentStageIndex, stageDisplayNumber(s.stageCode, s.sortOrder, sanPedro))
                         }
+                        val indexChanged = st.currentStageIndex != lastScrolledIndex
                         stageAdapter.submitList(rows) {
-                            // rvStages lives inside panelScroll (wrap_content, nested scroll off),
-                            // so scrolling the RecyclerView itself does nothing — scroll the
-                            // parent ScrollView to bring the selected row into view instead.
-                            scrollSelectedStageIntoView(st.currentStageIndex)
+                            // Auto-scroll ONLY when the selected stage actually changed (Prev/Next
+                            // or tap). Scrolling on every emission fought the user's manual scroll
+                            // ("the list jumps back"). rvStages is wrap_content inside panelScroll,
+                            // so we scroll the parent ScrollView to the row's Y position.
+                            if (indexChanged) {
+                                lastScrolledIndex = st.currentStageIndex
+                                scrollSelectedStageIntoView(st.currentStageIndex)
+                            }
                         }
 
                         val stage = st.currentStage
                         val readOnly = st.isReadOnly
                         val titlePrefix = if (readOnly) "Revisión · " else ""
-                        val stageNumber = stageDisplayNumber(stage?.stageCode, stage?.sortOrder)
-                        binding.tvStageTitle.text = "$titlePrefix$stageNumber. ${stage?.stageLabel ?: ""}"
+                        val stageNumber = stageDisplayNumber(stage?.stageCode, stage?.sortOrder, sanPedro)
+                        val stageTitleText = "$titlePrefix$stageNumber. ${stage?.stageLabel ?: ""}"
+                        binding.tvStageTitle.text = stageTitleText
+                        captureCtl?.setTitle(stageTitleText.removePrefix(titlePrefix))
                         // Identificador del defecto (defect_identifier de la planilla web) + lado, en la MISMA línea que la etapa.
                         // Si el identificador está vacío, se omite (listOfNotNull + takeIf isNotBlank).
                         val sideCode = st.defectSide?.takeIf { it.isNotBlank() }?.uppercase()
@@ -348,18 +355,13 @@ class RepairDetailFragment : Fragment() {
                         // Show the right layout for the mode. Nothing camera-related
                         // is shown in review, so there's no black-camera flash.
                         binding.layoutReviewMode.isVisible = readOnly
-                        binding.cameraPreview.isVisible = !readOnly
-                        binding.sidePanel.isVisible = !readOnly
+                        captureCtl?.setMode(loaded = true, editable = !readOnly)
                         // Bottom bar stays visible in BOTH modes (Anterior/Siguiente).
                         binding.bottomBar.isVisible = true
                         // Capture/gallery/toggle only make sense while editing.
-                        binding.btnCapture.isVisible = !readOnly
                         binding.btnGallery.isVisible = !readOnly
-                        binding.btnTogglePanel.isVisible = !readOnly
-                        if (readOnly) binding.btnShowPanel.isVisible = false
 
                         if (!readOnly) {
-                            ensureCameraForEditing()
                             // Thumbnail strip of photos captured for the current stage.
                             // Hidden for locked optional headers (they don't capture photos).
                             val showStrip = stage != null && !(stage.optional && !stage.enabled) &&
@@ -374,7 +376,7 @@ class RepairDetailFragment : Fragment() {
                             // Review mode: stages on the left, photos on the right.
                             // In a completed repair, only stages actually done are visible.
                             val reviewRows = visible.mapIndexed { i, s ->
-                                StageRow(s, i == st.currentStageIndex)
+                                StageRow(s, i == st.currentStageIndex, stageDisplayNumber(s.stageCode, s.sortOrder, sanPedro))
                             }
                             stageReviewAdapter.submitList(reviewRows)
                             // Always scroll the stages list to the selected one (Prev/Next).
@@ -384,12 +386,9 @@ class RepairDetailFragment : Fragment() {
                         }
                     } else {
                         // Still loading: keep everything hidden to avoid the camera flash.
-                        binding.cameraPreview.isVisible = false
+                        captureCtl?.setMode(loaded = false, editable = false)
                         binding.bottomBar.isVisible = false
-                        binding.sidePanel.isVisible = false
                         binding.layoutReviewMode.isVisible = false
-                        binding.btnTogglePanel.isVisible = false
-                        binding.btnShowPanel.isVisible = false
                         binding.captureProgress.isVisible = true
                     }
 
@@ -402,30 +401,22 @@ class RepairDetailFragment : Fragment() {
                     binding.btnCapture.isEnabled = canCapture
                     binding.btnGallery.isEnabled = canCapture
 
-                    // Sync indicator:
-                    //  • pendingSync > 0            → "Sincronizando…" (fotos reales, no filas).
-                    //  • pendingSync == 0, failedSync > 0 → alerta: no se pudieron sincronizar.
-                    //  • ambos 0                    → ocultar.
-                    when {
-                        st.pendingSync > 0 -> {
-                            binding.tvSyncStatus.isVisible = true
-                            binding.tvSyncStatus.setTextColor(
-                                ContextCompat.getColor(requireContext(), android.R.color.white)
-                            )
-                            binding.tvSyncStatus.text =
-                                if (st.pendingSync == 1) "Sincronizando… 1 foto por cargar y enlazar"
-                                else "Sincronizando… ${st.pendingSync} fotos por cargar y enlazar"
-                        }
-                        st.failedSync > 0 -> {
-                            binding.tvSyncStatus.isVisible = true
-                            binding.tvSyncStatus.setTextColor(
-                                ContextCompat.getColor(requireContext(), android.R.color.holo_red_light)
-                            )
-                            binding.tvSyncStatus.text =
-                                if (st.failedSync == 1) "1 foto no se pudo sincronizar. Se reintentará."
-                                else "${st.failedSync} fotos no se pudieron sincronizar. Se reintentará."
-                        }
-                        else -> binding.tvSyncStatus.isVisible = false
+                    // Sync indicator (reintento perpetuo → no hay estado "fallidas definitivas"):
+                    //  • pendingSync > 0 → "Sincronizando… N fotos por cargar y enlazar".
+                    //    Toda foto pendiente/fallida se reintenta siempre, así que N baja solo
+                    //    cuando suben; con mala señal se queda arriba pero el reintento es real.
+                    //  • pendingSync == 0 → ocultar.
+                    captureCtl?.setPendingSync(st.pendingSync)
+                    if (st.pendingSync > 0) {
+                        binding.tvSyncStatus.isVisible = true
+                        binding.tvSyncStatus.setTextColor(
+                            ContextCompat.getColor(requireContext(), android.R.color.white)
+                        )
+                        binding.tvSyncStatus.text =
+                            if (st.pendingSync == 1) "Sincronizando… 1 foto por cargar y enlazar"
+                            else "Sincronizando… ${st.pendingSync} fotos por cargar y enlazar"
+                    } else {
+                        binding.tvSyncStatus.isVisible = false
                     }
 
                     st.error?.let {
@@ -449,8 +440,13 @@ class RepairDetailFragment : Fragment() {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        captureCtl?.applyLayout()
+    }
     override fun onDestroyView() {
         super.onDestroyView()
+        captureCtl = null
         cameraManager.unbind()
         _binding = null
     }

@@ -58,13 +58,6 @@ class RepairDetailViewModel @Inject constructor(
                 }
         }
         viewModelScope.launch {
-            // Fotos definitivamente fallidas (reintentos agotados): se muestran como alerta,
-            // no como "sincronizando", porque ya no se están reprocesando.
-            repairUploadManager.failedPhotoCountFlow()
-                .distinctUntilChanged()
-                .collect { failed -> _uiState.update { it.copy(failedSync = failed) } }
-        }
-        viewModelScope.launch {
             repairUploadManager.state.collect { st ->
                 _uiState.update { it.copy(isSyncing = st == com.coreinsight.drone.sync.UploadState.UPLOADING) }
             }
@@ -106,14 +99,7 @@ class RepairDetailViewModel @Inject constructor(
                 onSuccess = { repair ->
                     // Index is relative to the VISIBLE stages. Sub-stages of each optional
                     // group are hidden unless their group header is enabled (same rule as visibleStages).
-                    fun headerEnabled(code: String) = repair.stages.any { it.stageCode == code && it.enabled }
-                    val visible = repair.stages.filter { st ->
-                        when {
-                            !st.optional -> true
-                            st.stageCode in RepairStages.OPTIONAL_HEADERS -> true
-                            else -> RepairStages.groupHeaderFor(st.stageCode)?.let { headerEnabled(it) } ?: false
-                        }
-                    }
+                    val visible = RepairStages.visibleOf(repair.stages)
                     // Review (completed) → always start on the first stage.
                     // Editing → resume on the last worked stage (currentStage) or first.
                     val currentIndex = if (repair.status == RepairStatus.COMPLETED) {
@@ -206,10 +192,32 @@ class RepairDetailViewModel @Inject constructor(
         viewModelScope.launch {
             repairRepository.getStagePhotos(stageId).fold(
                 onSuccess = { photos ->
-                    // Drop optimistic locals that the server now returns (matched by captureOrder).
-                    val remoteOrders = photos.map { it.captureOrder }.toSet()
-                    val stillPending = kept.filterNot { it.captureOrder in remoteOrders }
-                    _uiState.update { it.copy(stagePhotos = photos + stillPending, photosLoading = false) }
+                    // Merge remote ↔ optimistic local by captureOrder, PREFERRING the local
+                    // file whenever it still exists on disk. The local file is a trustworthy
+                    // source even when the remote binary hasn't finished uploading yet
+                    // (typical offline / intermittent network): register_photo may have
+                    // created the DB row — so the remote appears in `photos` — while
+                    // upload_photo hasn't pushed the binary, making the public URL 404 and
+                    // Coil show a mute gray thumb. Only fall back to the remote URL when
+                    // there is no usable local file for that captureOrder.
+                    //
+                    // A local whose file is GONE is dropped once its remote exists (the
+                    // remote is now the only source). A local still pending with an existing
+                    // file is kept even if a remote row already appeared.
+                    val localByOrder = kept.associateBy { it.captureOrder }
+                    val localFileExists = { p: RepairPhoto -> java.io.File(p.url).exists() }
+
+                    // Start from remotes, but swap in the local file when it exists.
+                    val remoteMerged = photos.map { remote ->
+                        val local = localByOrder[remote.captureOrder]
+                        if (local != null && localFileExists(local)) local else remote
+                    }
+                    val coveredOrders = photos.map { it.captureOrder }.toSet()
+                    // Locals with no matching remote yet: keep them (still pending). Also keep
+                    // a local whose file exists but whose remote hasn't appeared.
+                    val stillPending = kept.filterNot { it.captureOrder in coveredOrders }
+
+                    _uiState.update { it.copy(stagePhotos = remoteMerged + stillPending, photosLoading = false) }
                 },
                 onFailure = { _uiState.update { it.copy(stagePhotos = kept, photosLoading = false) } }
             )
@@ -262,11 +270,7 @@ class RepairDetailViewModel @Inject constructor(
     fun toggleOptionalGroup(headerCode: String, on: Boolean) {
         if (_uiState.value.isReadOnly) return
         val repair = _uiState.value.repair ?: return
-        val codes = when (headerCode) {
-            "lam_int" -> RepairStages.LAMINACION_INTERIOR_CODES
-            "nucleo" -> RepairStages.NUCLEO_CODES
-            else -> return
-        }
+        val codes = RepairStages.groupCodes(headerCode) ?: return
         val alreadyOn = repair.stages.any { it.stageCode == headerCode && it.enabled }
         if (alreadyOn == on) return
 
@@ -276,14 +280,7 @@ class RepairDetailViewModel @Inject constructor(
         }
         val newRepair = repair.copy(stages = updatedStages)
         // Recompute the visible list with the SAME rule as visibleStages.
-        fun headerEnabled(code: String) = updatedStages.any { it.stageCode == code && it.enabled }
-        val newVisible = updatedStages.filter { st ->
-            when {
-                !st.optional -> true
-                st.stageCode in RepairStages.OPTIONAL_HEADERS -> true
-                else -> RepairStages.groupHeaderFor(st.stageCode)?.let { headerEnabled(it) } ?: false
-            }
-        }
+        val newVisible = RepairStages.visibleOf(updatedStages)
         // Where to land after the toggle:
         //  • Enabling → SELECT THE HEADER ITSELF (the row the user just swiped). It stays
         //    visible and its sub-stages appear right below it. Do NOT auto-jump to a
@@ -410,19 +407,40 @@ class RepairDetailViewModel @Inject constructor(
         }
     }
 
-    /** Attach a photo chosen from the device gallery for the current stage. */
+    /** Attach a single photo chosen from the device gallery for the current stage. */
     fun attachPhotoFromGallery(uri: android.net.Uri) {
+        attachPhotosFromGallery(listOf(uri))
+    }
+
+    /**
+     * Attach one or more photos chosen from the device gallery for the current stage.
+     *
+     * The URIs are imported SEQUENTIALLY (awaiting each one before the next). This is
+     * required because each import reads the current stage.photoCount to compute its
+     * captureOrder; running them in parallel would make every photo grab the SAME order
+     * and collide. Processing one at a time lets the optimistic photoCount bump from each
+     * import be visible to the next iteration. A failure on one photo does not abort the
+     * rest of the batch.
+     */
+    fun attachPhotosFromGallery(uris: List<android.net.Uri>) {
         if (_uiState.value.isReadOnly) return
+        if (uris.isEmpty()) return
         // Offline-first: no blocking on the pending sync queue (see capturePhoto()).
-        val stage = currentStage ?: return
-        runPhotoOp(stage) { order ->
-            repairPhotoCapture.importFromUri(
-                uri = uri,
-                repairId = repairId,
-                repairStageId = stage.id,
-                stageCode = stage.stageCode,
-                captureOrder = order
-            )
+        viewModelScope.launch {
+            for (uri in uris) {
+                // Re-read the current stage each iteration so we pick up the photoCount
+                // bump from the previous import (and bail if the stage changed/cleared).
+                val stage = currentStage ?: break
+                runPhotoOpSuspending(stage) { order ->
+                    repairPhotoCapture.importFromUri(
+                        uri = uri,
+                        repairId = repairId,
+                        repairStageId = stage.id,
+                        stageCode = stage.stageCode,
+                        captureOrder = order
+                    )
+                }
+            }
         }
     }
 
@@ -432,6 +450,13 @@ class RepairDetailViewModel @Inject constructor(
      */
     private fun runPhotoOp(stage: RepairStage, op: suspend (order: Int) -> Result<String>) {
         viewModelScope.launch {
+            runPhotoOpSuspending(stage, op)
+        }
+    }
+
+    /** Suspending core of [runPhotoOp]; see that method. Awaits the op so batches can run sequentially. */
+    private suspend fun runPhotoOpSuspending(stage: RepairStage, op: suspend (order: Int) -> Result<String>) {
+        run {
             _uiState.update { it.copy(isCapturing = true) }
             val nextOrder = stage.photoCount + 1
             op(nextOrder).fold(
@@ -546,7 +571,6 @@ data class RepairDetailUiState(
     val z1Draft: String = "",
     val z2Draft: String = "",
     val pendingSync: Int = 0,
-    val failedSync: Int = 0,
     val isSyncing: Boolean = false,
     val stagePhotos: List<RepairPhoto> = emptyList(),
     val photosLoading: Boolean = false,
@@ -561,21 +585,8 @@ data class RepairDetailUiState(
      * Mandatory stages are always shown.
      */
     val visibleStages: List<RepairStage>
-        get() {
-            val stages = repair?.stages ?: return emptyList()
-            // Each optional group header drives its own sub-stages: a sub-stage is shown ONLY
-            // when its group header is enabled — regardless of each sub-stage's own flag.
-            // Defensive against any data inconsistency between header and subs.
-            fun headerEnabled(code: String) = stages.any { it.stageCode == code && it.enabled }
-            return stages.filter { st ->
-                when {
-                    !st.optional -> true                                  // mandatory → always
-                    st.stageCode in RepairStages.OPTIONAL_HEADERS -> true  // group header → always (locked if disabled)
-                    else -> RepairStages.groupHeaderFor(st.stageCode)      // sub-stage → only if its header is enabled
-                        ?.let { headerEnabled(it) } ?: false
-                }
-            }
-        }
+        get() = repair?.stages?.let { RepairStages.visibleOf(it) } ?: emptyList()
+
     /** True if a stage is the locked optional header (visible indicator, not navigable). */
     fun isLocked(st: RepairStage) = st.optional && !st.enabled
     val currentStage: RepairStage? get() = visibleStages.getOrNull(currentStageIndex)
@@ -600,9 +611,9 @@ data class RepairDetailUiState(
     val isReadOnly: Boolean get() = repair?.status == RepairStatus.COMPLETED
     /**
      * True mientras haya fotos realmente reprocesándose. Se basa en pendingSync (fotos
-     * reprocesables), NO en isSyncing solo, para que las filas zombis (fallidas definitivas)
-     * no dejen este indicador clavado. Si pendingSync == 0 el drenaje ya terminó, aunque el
-     * manager reporte UPLOADING momentáneamente.
+     * reprocesables), NO en isSyncing solo. Con reintento perpetuo toda foto pendiente/fallida
+     * cuenta aquí. Si pendingSync == 0 el drenaje ya terminó, aunque el manager reporte
+     * UPLOADING momentáneamente.
      */
     val syncInProgress: Boolean get() = pendingSync > 0
 }

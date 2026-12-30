@@ -6,8 +6,10 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
+import com.coreinsight.drone.R
 import com.coreinsight.drone.databinding.ItemStagePhotoBinding
 import com.coreinsight.drone.domain.model.RepairPhoto
+import java.io.File
 
 /**
  * Grid of the photos taken for a repair stage (shown in review mode).
@@ -26,7 +28,16 @@ class StagePhotoAdapter(
 
     inner class VH(private val b: ItemStagePhotoBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(photo: RepairPhoto) {
-            b.ivPhoto.load(photo.thumbnailUrl) { crossfade(true) }
+            // Prefer a local file when present (valid even before the remote binary uploads);
+            // placeholder/error avoid a mute gray square on load failure.
+            val localFull = photo.url.takeIf { File(it).exists() }
+            val localThumb = photo.thumbnailUrl.takeIf { File(it).exists() }
+            val source = localThumb ?: localFull ?: photo.thumbnailUrl
+            b.ivPhoto.load(source) {
+                crossfade(true)
+                placeholder(R.drawable.photo_placeholder)
+                error(R.drawable.photo_placeholder)
+            }
             b.root.setOnClickListener { onClick(photo) }
         }
     }

@@ -112,6 +112,14 @@ data class RepairCampaignRowDto(
 data class WindFarmRefDto(
     val name: String?
 )
+/** Work order → turbine → wind farm name (to pick the repair stage catalog per park). */
+data class WorkOrderParkDto(
+    val id: String,
+    val turbine: TurbineParkDto?
+)
+data class TurbineParkDto(
+    @SerializedName("wind_farm") val windFarm: WindFarmRefDto?
+)
 // UpdateCampaignRequest is declared in DataDtos.kt (status + created_by, both nullable)
 // and reused here for the "repair_done" campaign transition.
 
@@ -148,7 +156,10 @@ data class UpdateRepairStageRequest(
     val status: String? = null,
     @SerializedName("z1") val z1: Double? = null,
     @SerializedName("z2") val z2: Double? = null,
-    @SerializedName("enabled") val enabled: Boolean? = null
+    @SerializedName("enabled") val enabled: Boolean? = null,
+    @SerializedName("sort_order") val sortOrder: Int? = null,
+    @SerializedName("stage_label") val stageLabel: String? = null,
+    @SerializedName("optional") val optional: Boolean? = null
 )
 
 // ─── Repair Photo ─────────────────────────────────────────────────

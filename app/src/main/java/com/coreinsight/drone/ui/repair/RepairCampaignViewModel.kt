@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.coreinsight.drone.data.local.TokenStorage
 import com.coreinsight.drone.domain.model.RepairWorkOrder
 import com.coreinsight.drone.domain.repository.RepairRepository
+import com.coreinsight.drone.sync.NetworkMonitor
+import com.coreinsight.drone.sync.RepairUploadManager
+import com.coreinsight.drone.sync.UploadState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -18,7 +21,9 @@ import javax.inject.Inject
 class RepairCampaignViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repairRepository: RepairRepository,
-    private val tokenStorage: TokenStorage
+    private val tokenStorage: TokenStorage,
+    private val repairUploadManager: RepairUploadManager,
+    private val networkMonitor: NetworkMonitor
 ) : ViewModel() {
 
     private val quoteId: String = savedStateHandle["quoteId"] ?: ""
@@ -32,6 +37,34 @@ class RepairCampaignViewModel @Inject constructor(
 
     init {
         loadWorkOrders()
+        observeSyncStatus()
+    }
+
+    private fun observeSyncStatus() {
+        viewModelScope.launch {
+            repairUploadManager.pendingPhotoCountFlow().collect { count ->
+                _uiState.update { it.copy(pendingSync = count) }
+            }
+        }
+        viewModelScope.launch {
+            repairUploadManager.state.collect { state ->
+                _uiState.update { it.copy(isSyncing = state == UploadState.UPLOADING) }
+            }
+        }
+    }
+
+    /**
+     * Manually push the offline queue so pending repair photos upload now.
+     * forceSync() starts a drain, or wakes one that is sleeping (backoff / weak-network wait) so it
+     * retries right now; a transfer in progress is not interrupted. The pendingSync/isSyncing
+     * flows refresh the UI on their own.
+     */
+    fun syncNow() {
+        if (!networkMonitor.isOnlineNow()) {
+            _uiState.update { it.copy(error = "Sin conexión. Conéctate a una red para sincronizar.") }
+            return
+        }
+        repairUploadManager.forceSync()
     }
 
     fun loadWorkOrders() {
@@ -86,7 +119,9 @@ class RepairCampaignViewModel @Inject constructor(
 data class RepairCampaignUiState(
     val isLoading: Boolean = false,
     val workOrders: List<RepairWorkOrder> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val pendingSync: Int = 0,
+    val isSyncing: Boolean = false
 )
 
 sealed class RepairCampaignEvent {
