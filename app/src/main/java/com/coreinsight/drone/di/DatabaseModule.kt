@@ -5,6 +5,10 @@ import androidx.room.Room
 import com.coreinsight.drone.data.local.AppDatabase
 import com.coreinsight.drone.data.local.dao.CapturedPhotoDao
 import com.coreinsight.drone.data.local.dao.FlightLogDao
+import com.coreinsight.drone.data.local.dao.CleaningCacheDao
+import com.coreinsight.drone.data.local.dao.CleaningSyncQueueDao
+import com.coreinsight.drone.data.local.dao.HoistCertCacheDao
+import com.coreinsight.drone.data.local.dao.HoistCertSyncQueueDao
 import com.coreinsight.drone.data.local.dao.RepairCacheDao
 import com.coreinsight.drone.data.local.dao.RepairSyncQueueDao
 import com.coreinsight.drone.data.local.dao.SyncQueueDao
@@ -67,5 +71,29 @@ object DatabaseModule {
     @Singleton
     fun provideRepairCacheDao(database: AppDatabase): RepairCacheDao {
         return database.repairCacheDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideCleaningSyncQueueDao(database: AppDatabase): CleaningSyncQueueDao {
+        return database.cleaningSyncQueueDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideCleaningCacheDao(database: AppDatabase): CleaningCacheDao {
+        return database.cleaningCacheDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideHoistCertSyncQueueDao(database: AppDatabase): HoistCertSyncQueueDao {
+        return database.hoistCertSyncQueueDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideHoistCertCacheDao(database: AppDatabase): HoistCertCacheDao {
+        return database.hoistCertCacheDao()
     }
 }

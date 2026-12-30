@@ -18,6 +18,8 @@
     <string name="logout">Cerrar Sesión</string>
     <string name="section_inspection">Inspección</string>
     <string name="section_repair">Reparación</string>
+    <string name="section_cleaning">Limpieza</string>
+    <string name="section_hoist">Certificación</string>
     <string name="campaign_status_awaiting">Esperando fotos</string>
     <string name="campaign_status_uploaded">Fotos subidas</string>
 

@@ -3,6 +3,8 @@ package com.coreinsight.drone.sync
 import android.content.Context
 import android.util.Log
 import com.coreinsight.drone.BuildConfig
+import com.coreinsight.drone.data.local.dao.CleaningSyncQueueDao
+import com.coreinsight.drone.data.local.dao.HoistCertSyncQueueDao
 import com.coreinsight.drone.data.local.dao.RepairSyncQueueDao
 import com.coreinsight.drone.data.local.dao.SyncQueueDao
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -27,7 +29,9 @@ import javax.inject.Singleton
 class SyncPurgeOnUpgrade @Inject constructor(
     @ApplicationContext private val context: Context,
     private val syncQueueDao: SyncQueueDao,
-    private val repairSyncQueueDao: RepairSyncQueueDao
+    private val repairSyncQueueDao: RepairSyncQueueDao,
+    private val cleaningSyncQueueDao: CleaningSyncQueueDao,
+    private val hoistCertSyncQueueDao: HoistCertSyncQueueDao
 ) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -47,12 +51,16 @@ class SyncPurgeOnUpgrade @Inject constructor(
         // Cancel both workers (periodic + immediate).
         SyncWorker.cancelSync(context)
         RepairSyncWorker.cancelSync(context)
+        CleaningSyncWorker.cancelSync(context)
+        HoistCertSyncWorker.cancelSync(context)
 
-        // Clear both queues off the main thread, then persist the new versionCode
+        // Clear all queues off the main thread, then persist the new versionCode
         // once the destructive work has actually completed.
         CoroutineScope(Dispatchers.IO).launch {
             syncQueueDao.clearAll()
             repairSyncQueueDao.clearAll()
+            cleaningSyncQueueDao.clearAll()
+            hoistCertSyncQueueDao.clearAll()
             prefs.edit().putInt(KEY_LAST_VERSION_CODE, current).apply()
             Log.i(TAG, "Pending syncs purged; last seen versionCode set to $current.")
         }

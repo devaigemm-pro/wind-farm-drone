@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="16dp"
+    android:background="@drawable/bg_progress_card"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tvSectionTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/display_font"
+        android:textColor="@color/on_surface"
+        android:textFontWeight="700"
+        android:textSize="20sp" />
+
+    <GridLayout
+        android:id="@+id/gridIndicators"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:columnCount="3" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Avance acumulado por día"
+        android:textColor="@color/on_surface"
+        android:textFontWeight="600"
+        android:textSize="14sp" />
+
+    <com.coreinsight.drone.ui.progress.SeriesLegendView
+        android:id="@+id/legendLine"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" />
+
+    <com.coreinsight.drone.ui.progress.LineChartView
+        android:id="@+id/lineChart"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Trabajo realizado por día"
+        android:textColor="@color/on_surface"
+        android:textFontWeight="600"
+        android:textSize="14sp" />
+
+    <com.coreinsight.drone.ui.progress.SeriesLegendView
+        android:id="@+id/legendBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" />
+
+    <com.coreinsight.drone.ui.progress.StackedBarChartView
+        android:id="@+id/barChart"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Detalle por campaña"
+        android:textColor="@color/on_surface"
+        android:textFontWeight="600"
+        android:textSize="14sp" />
+
+    <LinearLayout
+        android:id="@+id/campaignsContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+</LinearLayout>

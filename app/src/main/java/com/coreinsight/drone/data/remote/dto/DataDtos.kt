@@ -81,6 +81,12 @@ data class CreateCampaignRequest(
     val createdBy: String
 )
 
+/** Body for rpc/set_field_campaign_status (technician-safe cleaning/hoist status change). */
+data class SetCampaignStatusRequest(
+    @SerializedName("p_campaign_id") val campaignId: String,
+    @SerializedName("p_status") val status: String
+)
+
 data class UpdateCampaignRequest(
     val status: String? = null,
     @SerializedName("created_by")

@@ -165,8 +165,23 @@ class UploadManager @Inject constructor(
         if (item.operationType == "upload_photo" && item.localFilePath != null &&
             !java.io.File(item.localFilePath).exists()
         ) {
-            syncQueueDao.markCompleted(item.id) // nothing to upload; drop from queue
+            // Never markCompleted: a missing primary binary is a failure, otherwise
+            // register_photo would create a row without its file.
+            syncQueueDao.markFailed(item.id, "Local photo file missing: ${item.localFilePath}")
+            delay(calculateBackoff(item.retryCount))
             return false
+        }
+
+        // Hold back register_photo until this photo's file (and thumbnail) are uploaded.
+        if (item.operationType == "register_photo") {
+            val remaining = syncQueueDao.getUnsyncedUploadsForPhoto(
+                item.campaignId, item.storagePath ?: "", item.thumbnailStoragePath ?: ""
+            )
+            if (remaining > 0) {
+                // Not an error: defer without consuming a retry attempt.
+                syncQueueDao.update(item.copy(status = "pending"))
+                return false
+            }
         }
 
         syncQueueDao.markUploading(item.id)

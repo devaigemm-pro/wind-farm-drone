@@ -59,6 +59,21 @@ interface SyncQueueDao {
     @Query("SELECT COUNT(*) FROM sync_queue WHERE campaign_id = :campaignId AND operation_type = 'register_photo' AND status = 'failed'")
     fun getFailedPhotosFlow(campaignId: String): Flow<Int>
 
+    /**
+     * Unfinished file uploads (full photo / thumbnail) of ONE photo. register_photo must wait
+     * until this returns 0, so a DB row is never registered without its binary.
+     * Photo identity = storage_path (upload_photo) or thumbnail_storage_path (upload_photo and
+     * upload_thumbnail). Paths are unique per photo; NULL never equals a value, and callers
+     * pass "" when absent (no row stores '').
+     */
+    @Query(
+        "SELECT COUNT(*) FROM sync_queue WHERE campaign_id = :campaignId " +
+            "AND operation_type IN ('upload_photo', 'upload_thumbnail') " +
+            "AND status != 'completed' " +
+            "AND (storage_path = :storagePath OR thumbnail_storage_path = :thumbPath)"
+    )
+    suspend fun getUnsyncedUploadsForPhoto(campaignId: String, storagePath: String, thumbPath: String): Int
+
     @Query("UPDATE sync_queue SET status = 'uploading', last_attempt_at = :timestamp WHERE id = :id")
     suspend fun markUploading(id: Long, timestamp: Long = System.currentTimeMillis())
 

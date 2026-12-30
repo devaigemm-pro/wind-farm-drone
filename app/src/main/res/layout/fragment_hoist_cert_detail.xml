@@ -1,0 +1,569 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background_dark">
+
+    <!-- CAMERA: full-screen background. Kept match_parent + compatible mode + fillCenter
+         (the exact combo from cleaning/repair that activates the camera correctly — do NOT change). -->
+    <androidx.camera.view.PreviewView
+        android:id="@+id/cameraPreview"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="12dp"
+        android:background="@android:color/black"
+        android:visibility="gone"
+        app:implementationMode="compatible"
+        app:scaleType="fillCenter"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- Overlay layer: items panel + placeholders. Ends above the button bar. -->
+    <FrameLayout
+        android:id="@+id/contentRow"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="12dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/toolBar">
+
+        <!-- Review mode (finalized): items on the LEFT, photos on the RIGHT. -->
+        <LinearLayout
+            android:id="@+id/layoutReviewMode"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/background_dark"
+            android:orientation="horizontal"
+            android:padding="12dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="4"
+                android:background="@color/surface"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/body_font"
+                    android:text="ÍTEMS"
+                    android:textColor="@color/on_surface_variant"
+                    android:textFontWeight="600"
+                    android:letterSpacing="0.08"
+                    android:textSize="11sp" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvItemsReview"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="6">
+
+                <TextView
+                    android:id="@+id/tvNoPhotos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/body_font"
+                    android:text="Este ítem no tiene fotos"
+                    android:textColor="@color/on_surface_variant"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvItemPhotos"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:paddingHorizontal="4dp" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/captureProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:visibility="gone" />
+
+        <!-- Info shown while the stages panel is closed: sync badge (top-left) + current stage name. -->
+        <LinearLayout
+            android:id="@+id/overlayInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
+            <LinearLayout
+                android:id="@+id/syncBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_sync_badge"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/tvSyncBadgeCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/display_font"
+                    android:textColor="@color/status_yellow"
+                    android:textFontWeight="700"
+                    android:textSize="22sp" />
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="6dp"
+                    android:contentDescription="Fotos sincronizando"
+                    android:src="@drawable/ic_sync" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/tvStageOverlay"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="64dp"
+                android:background="@drawable/bg_sync_badge"
+                android:fontFamily="@font/display_font"
+                android:maxLines="8"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:textColor="#EE8B82"
+                android:textFontWeight="700"
+                android:textSize="20sp"
+                android:visibility="gone" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnShowPanel"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="12dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:contentDescription="Mostrar ítems"
+            android:visibility="gone"
+            app:backgroundTint="#66000000"
+            app:cornerRadius="24dp"
+            app:icon="@android:drawable/ic_menu_agenda"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconTint="@android:color/white" />
+
+        <!-- Translucent items panel floating on the right, over the camera -->
+        <LinearLayout
+            android:id="@+id/sidePanel"
+            android:layout_width="300dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="end"
+            android:background="#B3000000"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <!-- Header row: title (left) + X (top-right) -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="44dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvItemTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/display_font"
+                        android:textColor="@android:color/white"
+                        android:textFontWeight="700"
+                        android:letterSpacing="-0.01"
+                        android:textSize="18sp"
+                        tools:text="Gancho" />
+
+                    <TextView
+                        android:id="@+id/tvItemProgress"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:fontFamily="@font/body_font"
+                        android:textColor="#CCFFFFFF"
+                        android:letterSpacing="0.02"
+                        android:textSize="12sp"
+                        tools:text="Ítem 1 de 21" />
+
+                    <TextView
+                        android:id="@+id/tvSyncStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/body_font"
+                        android:textColor="@color/status_yellow"
+                        android:textSize="11sp"
+                        android:visibility="gone"
+                        tools:text="2 fotos pendientes de sincronizar"
+                        tools:visibility="visible" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTogglePanel"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="top|end"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:contentDescription="Mostrar u ocultar ítems"
+                    app:backgroundTint="#66000000"
+                    app:cornerRadius="20dp"
+                    app:icon="@drawable/ic_close_white"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconTint="@android:color/white" />
+            </FrameLayout>
+
+            <!-- CHECK panel: Cumple / No cumple. Visible only for check items. -->
+            <LinearLayout
+                android:id="@+id/panelCheck"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPass"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:text="Cumple"
+                    android:textColor="@android:color/white"
+                    app:backgroundTint="@color/status_green"
+                    app:cornerRadius="8dp"
+                    app:icon="@drawable/ic_check_circle"
+                    app:iconTint="@null" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFail"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:text="No cumple"
+                    android:textColor="@android:color/white"
+                    app:backgroundTint="@color/status_red"
+                    app:cornerRadius="8dp"
+                    app:icon="@android:drawable/ic_delete"
+                    app:iconTint="@android:color/white" />
+            </LinearLayout>
+
+            <!-- MEASUREMENT panel: numeric value + unit. Visible only for measurement items. -->
+            <LinearLayout
+                android:id="@+id/panelMeasurement"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:fontFamily="@font/body_font"
+                    android:text="Medición"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="12sp" />
+
+                <EditText
+                    android:id="@+id/etMeasurement"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/stage_selected_bg_dark"
+                    android:fontFamily="@font/body_font"
+                    android:hint="Valor"
+                    android:importantForAutofill="no"
+                    android:inputType="numberDecimal|numberSigned"
+                    android:maxLines="1"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="@android:color/white"
+                    android:textColorHint="#80FFFFFF"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvMeasurementUnit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:fontFamily="@font/body_font"
+                    android:textColor="@android:color/white"
+                    android:textFontWeight="700"
+                    android:textSize="15sp"
+                    android:visibility="gone"
+                    tools:text="%"
+                    tools:visibility="visible" />
+            </LinearLayout>
+
+            <!-- Scrollable content: items list + thumbnail strip.
+                 NestedScrollView (not ScrollView) so a wrap_content RecyclerView child
+                 measures all its rows correctly and cooperates with nested scrolling. -->
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/panelScroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:fillViewport="true">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:fontFamily="@font/body_font"
+                        android:text="ÍTEMS"
+                        android:textColor="#99FFFFFF"
+                        android:textFontWeight="600"
+                        android:letterSpacing="0.08"
+                        android:textSize="11sp" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvItems"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:nestedScrollingEnabled="false"
+                        android:layout_marginTop="8dp" />
+
+                    <TextView
+                        android:id="@+id/tvCaptureThumbsLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:fontFamily="@font/body_font"
+                        android:text="FOTOS DE ESTE ÍTEM"
+                        android:textColor="#99FFFFFF"
+                        android:textFontWeight="600"
+                        android:letterSpacing="0.08"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvCaptureThumbs"
+                        android:layout_width="match_parent"
+                        android:layout_height="72dp"
+                        android:layout_marginTop="6dp"
+                        android:visibility="gone" />
+
+                </LinearLayout>
+            </androidx.core.widget.NestedScrollView>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Tool strip: activate camera, attach from gallery, rotate screen. -->
+    <LinearLayout
+        android:id="@+id/toolBar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/bottomBar">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCamera"
+            android:layout_width="56dp"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="6dp"
+            android:backgroundTint="@color/primary"
+            android:contentDescription="Activar cámara"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="0dp"
+            app:cornerRadius="8dp"
+            app:icon="@drawable/ic_photo_camera"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconTint="@color/on_primary" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnGallery"
+            android:layout_width="56dp"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="6dp"
+            android:backgroundTint="@color/primary"
+            android:contentDescription="Adjuntar desde galería"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="0dp"
+            app:cornerRadius="8dp"
+            app:icon="@android:drawable/ic_menu_gallery"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconTint="@color/on_primary" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRotate"
+            android:layout_width="56dp"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="6dp"
+            android:backgroundTint="@color/primary"
+            android:contentDescription="Cambiar a horizontal"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="0dp"
+            app:cornerRadius="8dp"
+            app:icon="@drawable/ic_screen_rotation"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconTint="@color/on_primary" />
+    </LinearLayout>
+    <!-- Bottom bar: navigation + capture + finalize. Transparent so the camera shows through. -->
+    <LinearLayout
+        android:id="@+id/bottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@android:color/transparent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPrev"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:backgroundTint="@color/primary"
+            android:text="Anterior"
+            android:textColor="@color/on_primary"
+            app:cornerRadius="8dp"
+            app:icon="@android:drawable/ic_media_previous"
+            app:iconTint="@color/on_primary" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCapture"
+            android:layout_width="64dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:backgroundTint="@color/primary"
+            app:cornerRadius="8dp"
+            app:icon="@drawable/ic_shutter"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconTint="@color/on_primary" 
+            android:contentDescription="Capturar foto"
+            android:visibility="gone"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:paddingHorizontal="0dp"
+            />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnFinalizeHoist"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:backgroundTint="@color/status_green"
+            android:text="Finalizar certificación"
+            android:visibility="gone"
+            app:cornerRadius="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnNext"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:backgroundTint="@color/primary"
+            android:text="Siguiente"
+            android:textColor="@color/on_primary"
+            app:cornerRadius="8dp"
+            app:icon="@android:drawable/ic_media_next"
+            app:iconGravity="end"
+            app:iconTint="@color/on_primary" />
+    </LinearLayout>
+
+    <!-- Full-screen photo viewer (overlay). Shown when an item photo is tapped. -->
+    <FrameLayout
+        android:id="@+id/photoViewerOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#EE000000"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <ImageView
+            android:id="@+id/ivPhotoFull"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_margin="16dp"
+            android:adjustViewBounds="true"
+            android:contentDescription="Foto ampliada"
+            android:scaleType="fitCenter" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClosePhoto"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="16dp"
+            android:backgroundTint="@color/primary"
+            android:text="Cerrar"
+            android:textColor="@color/on_primary"
+            app:cornerRadius="8dp"
+            app:icon="@android:drawable/ic_menu_close_clear_cancel"
+            app:iconTint="@color/on_primary" />
+    </FrameLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

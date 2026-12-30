@@ -96,4 +96,30 @@ object AppModule {
             context, cameraXCaptureManager, cameraController, repairUploadManager
         )
     }
+
+    @Provides
+    @Singleton
+    fun provideCleaningPhotoCapture(
+        @ApplicationContext context: Context,
+        cameraXCaptureManager: CameraXCaptureManager,
+        cameraController: CameraController,
+        cleaningUploadManager: com.coreinsight.drone.sync.CleaningUploadManager
+    ): com.coreinsight.drone.cleaning.CleaningPhotoCapture {
+        return com.coreinsight.drone.cleaning.CleaningPhotoCapture(
+            context, cameraXCaptureManager, cameraController, cleaningUploadManager
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideHoistCertPhotoCapture(
+        @ApplicationContext context: Context,
+        cameraXCaptureManager: CameraXCaptureManager,
+        cameraController: CameraController,
+        hoistUploadManager: com.coreinsight.drone.sync.HoistCertUploadManager
+    ): com.coreinsight.drone.hoist.HoistCertPhotoCapture {
+        return com.coreinsight.drone.hoist.HoistCertPhotoCapture(
+            context, cameraXCaptureManager, cameraController, hoistUploadManager
+        )
+    }
 }

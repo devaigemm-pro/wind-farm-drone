@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="2dp"
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="56dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="10dp">
+
+    <View
+        android:id="@+id/viewItemStatus"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_marginEnd="10dp"
+        android:background="@drawable/circle_indicator" />
+
+    <ImageView
+        android:id="@+id/ivItemCamera"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginEnd="8dp"
+        android:src="@drawable/ic_camera"
+        android:visibility="gone"
+        android:contentDescription="@null"
+        tools:visibility="visible" />
+
+    <TextView
+        android:id="@+id/tvItemLabel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="@font/body_font"
+        android:maxLines="2"
+        android:textColor="@color/on_surface"
+        android:textSize="15sp"
+        tools:text="Gancho" />
+
+    <TextView
+        android:id="@+id/tvItemBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/badge_count"
+        android:backgroundTint="@color/primary"
+        android:fontFamily="@font/body_font"
+        android:minWidth="20dp"
+        android:gravity="center"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="1dp"
+        android:textColor="@color/on_primary"
+        android:textFontWeight="600"
+        android:textSize="11sp"
+        tools:text="Cumple" />
+</LinearLayout>

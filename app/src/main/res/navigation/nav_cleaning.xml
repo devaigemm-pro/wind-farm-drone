@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_cleaning"
+    app:startDestination="@id/cleaningListFragment">
+
+    <fragment
+        android:id="@+id/cleaningListFragment"
+        android:name="com.coreinsight.drone.ui.cleaning.CleaningListFragment"
+        android:label="Campañas de Limpieza"
+        tools:layout="@layout/fragment_cleaning_list">
+
+        <action
+            android:id="@+id/action_cleaningList_to_detail"
+            app:destination="@id/cleaningDetailFragment">
+            <argument android:name="campaignId" app:argType="string" />
+            <argument android:name="turbineName" app:argType="string" />
+        </action>
+    </fragment>
+
+    <fragment
+        android:id="@+id/cleaningDetailFragment"
+        android:name="com.coreinsight.drone.ui.cleaning.CleaningDetailFragment"
+        android:label="Limpieza"
+        tools:layout="@layout/fragment_cleaning_detail">
+        <argument android:name="campaignId" app:argType="string" />
+        <argument android:name="turbineName" app:argType="string" android:defaultValue="" />
+    </fragment>
+
+</navigation>

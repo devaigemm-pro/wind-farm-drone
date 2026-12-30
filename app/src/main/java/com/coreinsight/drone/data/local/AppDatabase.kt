@@ -14,9 +14,23 @@ import com.coreinsight.drone.data.local.entity.*
         CachedRepairCampaignEntity::class,
         CachedWorkOrderEntity::class,
         CachedRepairEntity::class,
-        CachedRepairStageEntity::class
+        CachedRepairStageEntity::class,
+        // ─── Cleaning module ───
+        CleaningSyncQueueEntity::class,
+        CachedCleaningCampaignEntity::class,
+        CachedCleaningEntity::class,
+        CachedCleaningZoneEntity::class,
+        // ─── Hoist-certification module ───
+        HoistCertSyncQueueEntity::class,
+        CachedHoistCampaignEntity::class,
+        CachedHoistEntity::class,
+        CachedHoistItemEntity::class
     ],
-    version = 11,
+    // v13: added the hoist-certification module tables (hoist_sync_queue + cached_hoist*).
+    // Room validates the schema HASH, so this bump is MANDATORY in the same change
+    // as the new @Entity classes (uses fallbackToDestructiveMigration → the local
+    // cache/queue is recreated clean; it's a rebuildable mirror of Supabase).
+    version = 13,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -25,6 +39,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun flightLogDao(): FlightLogDao
     abstract fun repairSyncQueueDao(): RepairSyncQueueDao
     abstract fun repairCacheDao(): RepairCacheDao
+    abstract fun cleaningSyncQueueDao(): CleaningSyncQueueDao
+    abstract fun cleaningCacheDao(): CleaningCacheDao
+    abstract fun hoistCertSyncQueueDao(): HoistCertSyncQueueDao
+    abstract fun hoistCertCacheDao(): HoistCertCacheDao
 
     companion object {
         const val DATABASE_NAME = "core_insight_drone.db"

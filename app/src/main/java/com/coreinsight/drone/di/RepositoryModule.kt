@@ -39,4 +39,16 @@ abstract class RepositoryModule {
     abstract fun bindRepairRepository(
         impl: com.coreinsight.drone.data.repository.RepairRepositoryImpl
     ): com.coreinsight.drone.domain.repository.RepairRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCleaningRepository(
+        impl: com.coreinsight.drone.data.repository.CleaningRepositoryImpl
+    ): com.coreinsight.drone.domain.repository.CleaningRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindHoistCertRepository(
+        impl: com.coreinsight.drone.data.repository.HoistCertRepositoryImpl
+    ): com.coreinsight.drone.domain.repository.HoistCertRepository
 }

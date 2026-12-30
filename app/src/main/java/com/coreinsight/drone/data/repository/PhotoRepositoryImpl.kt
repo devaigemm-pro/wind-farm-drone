@@ -33,11 +33,17 @@ class PhotoRepositoryImpl @Inject constructor(
             )
 
             if (!response.isSuccessful) {
-                // 409/400 "already exists" is acceptable — upsert semantics; treat as success.
-                if (response.code() == 409 || response.code() == 400) {
+                val errBody = response.errorBody()?.string()
+                // Only "already exists" is acceptable (upsert semantics): 409, or 400 whose
+                // body says duplicate. Any other error must fail so the file is retried.
+                val alreadyExists = response.code() == 409 ||
+                    (response.code() == 400 && errBody != null &&
+                        (errBody.contains("Duplicate", ignoreCase = true) ||
+                            errBody.contains("already exists", ignoreCase = true)))
+                if (alreadyExists) {
                     return Result.success("$BUCKET_NAME/$storagePath")
                 }
-                return Result.failure(Exception("Upload failed: ${response.code()} - ${response.errorBody()?.string()}"))
+                return Result.failure(Exception("Upload failed: ${response.code()} - $errBody"))
             }
 
             val key = response.body()?.Key ?: "$BUCKET_NAME/$storagePath"

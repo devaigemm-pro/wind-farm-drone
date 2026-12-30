@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Fallback shown by Coil while a thumbnail loads OR when its source fails to
+  resolve (e.g. the remote binary hasn't been uploaded yet). Distinguishes a
+  load failure from an empty/gray item. Reuses existing palette + ic_camera.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface_container" />
+        </shape>
+    </item>
+    <item
+        android:width="24dp"
+        android:height="24dp"
+        android:gravity="center"
+        android:drawable="@drawable/ic_photo_gray" />
+</layer-list>

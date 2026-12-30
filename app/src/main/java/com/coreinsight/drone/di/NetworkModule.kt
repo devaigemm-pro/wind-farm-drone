@@ -108,15 +108,58 @@ object NetworkModule {
         return retrofit.create(SupabaseRestApi::class.java)
     }
 
+    /**
+     * Storage uploads send multi-MB photos in ONE call, so the 20s total cap of the shared
+     * client cuts them off on weak networks (they fail, retry and never finish). Derive a
+     * client for Storage only: same interceptors/authenticator/connection pool, but NO total
+     * cap (callTimeout 0): a slow upload that keeps making progress is allowed to finish,
+     * however long it takes (a fixed cap would always cut photos above a size/speed ratio).
+     * A STALLED transfer is still detected: connect 10s + read/write 60s without progress.
+     * Short JSON calls keep the strict 20s cap and still fail fast.
+     */
     @Provides
     @Singleton
-    fun provideSupabaseStorageApi(retrofit: Retrofit): SupabaseStorageApi {
-        return retrofit.create(SupabaseStorageApi::class.java)
+    @Named("storage")
+    fun provideStorageOkHttpClient(okHttpClient: OkHttpClient): OkHttpClient =
+        okHttpClient.newBuilder()
+            .callTimeout(0, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .build()
+
+    @Provides
+    @Singleton
+    fun provideSupabaseStorageApi(
+        retrofit: Retrofit,
+        @Named("storage") storageClient: OkHttpClient
+    ): SupabaseStorageApi {
+        return retrofit.newBuilder()
+            .client(storageClient)
+            .build()
+            .create(SupabaseStorageApi::class.java)
     }
 
     @Provides
     @Singleton
     fun provideSupabaseRepairApi(retrofit: Retrofit): com.coreinsight.drone.data.remote.SupabaseRepairApi {
         return retrofit.create(com.coreinsight.drone.data.remote.SupabaseRepairApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSupabaseCleaningApi(retrofit: Retrofit): com.coreinsight.drone.data.remote.SupabaseCleaningApi {
+        return retrofit.create(com.coreinsight.drone.data.remote.SupabaseCleaningApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSupabaseProgressApi(retrofit: Retrofit): com.coreinsight.drone.data.remote.SupabaseProgressApi {
+        return retrofit.create(com.coreinsight.drone.data.remote.SupabaseProgressApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSupabaseHoistCertApi(retrofit: Retrofit): com.coreinsight.drone.data.remote.SupabaseHoistCertApi {
+        return retrofit.create(com.coreinsight.drone.data.remote.SupabaseHoistCertApi::class.java)
     }
 }

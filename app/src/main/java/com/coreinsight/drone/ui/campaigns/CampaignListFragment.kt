@@ -44,31 +44,8 @@ class CampaignListFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setupRecyclerView()
-        setupSectionToggle()
         setupListeners()
         observeState()
-    }
-
-    private fun setupSectionToggle() {
-        val role = UserRole.fromValue(tokenStorage.userRole ?: "")
-        val hasBothCapabilities = role.canOperateDrone && role.canRepair
-        if (!hasBothCapabilities) {
-            binding.toggleSection.isVisible = false
-            return
-        }
-        binding.toggleSection.isVisible = true
-        // Set initial selection (Inspection) before registering the listener to avoid firing navigation.
-        binding.toggleSection.check(R.id.btnSectionInspection)
-        binding.toggleSection.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked && checkedId == R.id.btnSectionRepair) {
-                val intent = android.content.Intent(
-                    requireContext(),
-                    com.coreinsight.drone.ui.repair.RepairActivity::class.java
-                )
-                startActivity(intent)
-                requireActivity().finish()
-            }
-        }
     }
 
     private fun setupRecyclerView() {
@@ -85,16 +62,7 @@ class CampaignListFragment : Fragment() {
             viewModel.loadWindFarms()
         }
 
-        binding.btnLogout.setOnClickListener {
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(
-                requireContext(), R.style.App_AlertDialog_Green
-            )
-                .setTitle("Cerrar Sesión")
-                .setMessage("¿Seguro que quieres cerrar sesión?")
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Cerrar Sesión") { _, _ -> viewModel.logout() }
-                .show()
-        }
+        binding.btnBack.setOnClickListener { requireActivity().finish() }
     }
 
     private fun observeState() {
