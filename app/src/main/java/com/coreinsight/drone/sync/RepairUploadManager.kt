@@ -1,22 +1,16 @@
 package com.coreinsight.drone.sync
 
-import com.coreinsight.drone.di.IoDispatcher
-
 import android.content.Context
 import com.coreinsight.drone.data.local.dao.RepairSyncQueueDao
 import com.coreinsight.drone.data.local.entity.RepairSyncQueueEntity
+import com.coreinsight.drone.di.IoDispatcher
 import com.coreinsight.drone.domain.repository.RepairRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.*
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Processes the offline repair-photo queue when connectivity is available.
@@ -33,10 +27,7 @@ class RepairUploadManager @Inject constructor(
     private val networkMonitor: NetworkMonitor,
     @ApplicationContext private val appContext: Context,
     @IoDispatcher ioDispatcher: CoroutineDispatcher
-) {
-
-    private val _state = MutableStateFlow(UploadState.IDLE)
-    val state: StateFlow<UploadState> = _state.asStateFlow()
+) : OfflineQueueProcessor<RepairSyncQueueEntity>(networkMonitor, ioDispatcher) {
 
     /** Number of queue ROWS still reprocessable (pending or failed — reintento perpetuo). */
     fun pendingCountFlow(): Flow<Int> = queueDao.getPendingCountFlow()
@@ -49,137 +40,26 @@ class RepairUploadManager @Inject constructor(
      */
     fun pendingPhotoCountFlow(): Flow<Int> = queueDao.getPendingPhotoCountFlow()
 
-    private var job: Job? = null
-    private val scope = CoroutineScope(ioDispatcher + SupervisorJob())
-
-    /** One-shot wake-up for a drain that is sleeping (retry backoff / probe wait). See [forceSync]. */
-    private val kick = Channel<Unit>(Channel.CONFLATED)
-
-    /**
-     * Set by a manual sync: for the current pass, skip the weak-network probe and the retry
-     * pauses so every pending item is attempted right now. Cleared when the pass ends.
-     */
-    @Volatile private var forceRetry = false
-
     init {
-        scope.launch {
-            // Arrancar de inmediato si ya hay red y cola pendiente (p.ej. reabrir la app online).
-            if (networkMonitor.isOnline.value && queueDao.getPendingCount() > 0) startProcessing()
-            // Y drenar cada vez que se (re)gana conectividad.
-            networkMonitor.isOnline.collect { online ->
-                if (online) startProcessing()
-            }
-        }
+        startAutoDrain()
     }
 
-    /** Start draining the queue. No-op if already running. */
-    fun startProcessing() {
-        if (job?.isActive == true) return
-        job = scope.launch {
-            kick.tryReceive()   // drop a stale wake-up from a previous run
-            _state.value = UploadState.UPLOADING
-            try {
-                processQueue()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _state.value = UploadState.ERROR
-            } finally {
-                forceRetry = false
-                if (_state.value == UploadState.UPLOADING) _state.value = UploadState.IDLE
-            }
-        }
-    }
+    override suspend fun resetStuckUploading() = queueDao.resetStuckUploading()
 
-    /**
-     * Manual "sync now" (the sync button). If no drain is running, start one. If one is already
-     * running but sleeping (retry backoff, weak-network probe wait), wake it so it retries right
-     * away, skipping the probe and the retry pauses for that pass. A transfer already in
-     * progress is never interrupted.
-     */
-    fun forceSync() {
-        forceRetry = true
-        if (job?.isActive == true) kick.trySend(Unit) else startProcessing()
-    }
+    override suspend fun pendingBatch(limit: Int) = queueDao.getPendingBatch(limit)
 
-    /** Sleep up to [ms], waking early when the user presses "sync now". */
-    private suspend fun pause(ms: Long) {
-        if (forceRetry) return
-        withTimeoutOrNull(ms) { kick.receive() }
-    }
+    override suspend fun retryable() = queueDao.getRetryable()
 
-    fun stopProcessing() {
-        job?.cancel()
-        job = null
-        _state.value = UploadState.IDLE
-    }
+    override suspend fun pendingCount() = queueDao.getPendingCount()
 
-    private suspend fun processQueue() {
-        // Rescatar ítems huérfanos en 'uploading' de una sesión previa muerta antes de drenar.
-        // Es seguro: upload/register son idempotentes (toleran 409).
-        queueDao.resetStuckUploading()
+    override fun idOf(item: RepairSyncQueueEntity) = item.id
 
-        var passesWithoutProgress = 0
-        // Consecutive times the network was validated but the probe said it's not actually
-        // usable (weak/intermittent/captive portal). We back off briefly rather than hammering
-        // the upload and failing by timeout. Capped so a false-negative probe can't stall
-        // forever — after the cap we let the normal upload path run and rely on its retries.
-        var unusableProbes = 0
-
-        while (true) {
-            if (!networkMonitor.isOnline.value) {
-                _state.value = UploadState.WAITING_FOR_NETWORK
-                networkMonitor.isOnline.first { it }
-                _state.value = UploadState.UPLOADING
-            }
-
-            // Validated network but weak/intermittent? Wait instead of uploading and timing
-            // out. Bounded: after MAX_UNUSABLE_PROBES we proceed and let retries handle it.
-            if (!forceRetry && networkMonitor.isOnline.value && unusableProbes < MAX_UNUSABLE_PROBES &&
-                !networkMonitor.probeUsable()
-            ) {
-                unusableProbes++
-                _state.value = UploadState.WAITING_FOR_NETWORK
-                pause(PROBE_RETRY_DELAY_MS)
-                _state.value = UploadState.UPLOADING
-                continue
-            }
-            unusableProbes = 0
-
-            val pending = queueDao.getPendingBatch(BATCH_SIZE)
-            val retryable = queueDao.getRetryable()
-            val toProcess = (pending + retryable).distinctBy { it.id }
-
-            if (toProcess.isEmpty()) {
-                _state.value = UploadState.COMPLETED
-                break
-            }
-
-            var completedThisPass = 0
-            for (item in toProcess) {
-                if (!networkMonitor.isOnline.value) break
-                if (processItem(item)) completedThisPass++
-                delay(THROTTLE_DELAY_MS)
-            }
-            forceRetry = false   // the forced pass is over; back to normal pacing
-            if (completedThisPass == 0) {
-                passesWithoutProgress++
-                if (passesWithoutProgress >= MAX_STALLED_PASSES) {
-                    _state.value = UploadState.ERROR
-                    // Don't die silently: hand off to WorkManager to retry when the
-                    // network is genuinely available (survives app close too).
-                    RepairSyncWorker.triggerImmediateSync(appContext)
-                    break
-                }
-                pause(1500)
-            } else {
-                passesWithoutProgress = 0
-            }
-        }
-    }
+    override fun handOffToWorkManager() = RepairSyncWorker.triggerImmediateSync(appContext)
 
     /** @return true when the item completed successfully. */
-    private suspend fun processItem(item: RepairSyncQueueEntity): Boolean {
+    // Complejidad heredada (lógica movida sin cambios). Partir en pasos en un refactor aparte.
+    @Suppress("CyclomaticComplexMethod")
+    override suspend fun processItem(item: RepairSyncQueueEntity): Boolean {
         // Handle a missing local file per operation type:
         //  • upload_thumbnail is BEST-EFFORT — the thumbnail is optional and the UI can fall
         //    back to the full image, so a missing thumb file is safely skipped (completed).
@@ -193,7 +73,7 @@ class RepairUploadManager @Inject constructor(
         when (item.operationType) {
             "upload_thumbnail" -> {
                 if (thumbPath == null || !File(thumbPath).exists()) {
-                    queueDao.markCompleted(item.id)   // optional → safe to skip
+                    queueDao.markCompleted(item.id) // optional → safe to skip
                     return false
                 }
             }
@@ -226,7 +106,9 @@ class RepairUploadManager @Inject constructor(
         // 'completed' by design and does not block.
         if (item.operationType == "register_photo") {
             val remaining = queueDao.getUnsyncedUploadsForPhoto(
-                item.repairId, item.storagePath ?: "", item.thumbnailStoragePath ?: ""
+                item.repairId,
+                item.storagePath ?: "",
+                item.thumbnailStoragePath ?: ""
             )
             if (remaining > 0) {
                 // Not an error — defer without consuming a retry attempt.
@@ -275,11 +157,6 @@ class RepairUploadManager @Inject constructor(
             pause(calculateBackoff(item.retryCount))
             false
         }
-    }
-
-    private fun calculateBackoff(retryCount: Int): Long {
-        val delay = BASE_BACKOFF_MS * (1L shl retryCount.coerceAtMost(5))
-        return delay.coerceAtMost(MAX_BACKOFF_MS)
     }
 
     /**
@@ -381,16 +258,4 @@ class RepairUploadManager @Inject constructor(
     }
 
     suspend fun clearCompleted() = queueDao.clearCompleted()
-
-    companion object {
-        private const val BATCH_SIZE = 10
-        private const val THROTTLE_DELAY_MS = 200L
-        private const val BASE_BACKOFF_MS = 1000L
-        private const val MAX_BACKOFF_MS = 30_000L
-        private const val MAX_STALLED_PASSES = 3
-        /** Max consecutive "validated but not usable" probes before we upload anyway. */
-        private const val MAX_UNUSABLE_PROBES = 3
-        /** Wait between probes while the network is validated but not usable. */
-        private const val PROBE_RETRY_DELAY_MS = 2000L
-    }
 }
