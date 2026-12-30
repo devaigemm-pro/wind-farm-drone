@@ -114,6 +114,11 @@ android {
         jvmTarget = "17"
     }
 
+    lint {
+        // Baseline: el CI solo falla con problemas NUEVOS. Reducir la deuda y regenerar con :app:updateLintBaseline.
+        baseline = file("lint-baseline.xml")
+        abortOnError = true
+    }
     buildFeatures {
         viewBinding = true
         buildConfig = true
